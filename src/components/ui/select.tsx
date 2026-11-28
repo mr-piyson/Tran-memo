@@ -3,7 +3,44 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+type SelectItemEntry<Value> = { value: Value; label: React.ReactNode }
+
+function collectSelectItems<Value>(
+  nodes: React.ReactNode,
+  found: SelectItemEntry<Value>[],
+) {
+  React.Children.forEach(nodes, (node) => {
+    if (!React.isValidElement(node)) return
+    const props = node.props as { value?: Value; children?: React.ReactNode }
+    if (node.type === SelectItem && props.value !== undefined) {
+      found.push({ value: props.value, label: props.children })
+    }
+    if (props.children !== undefined) collectSelectItems(props.children, found)
+  })
+}
+
+/**
+ * Base UI renders the raw value in the trigger unless `items` is supplied.
+ * Derive the labels from the rendered <SelectItem> children so callers don't
+ * have to duplicate them just to show the selected content.
+ */
+function Select<Value, Multiple extends boolean | undefined = false>({
+  children,
+  items,
+  ...props
+}: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const derivedItems = React.useMemo(() => {
+    const found: SelectItemEntry<Value>[] = []
+    collectSelectItems(children, found)
+    return found.length > 0 ? found : undefined
+  }, [children])
+
+  return (
+    <SelectPrimitive.Root<Value, Multiple> items={items ?? derivedItems} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
