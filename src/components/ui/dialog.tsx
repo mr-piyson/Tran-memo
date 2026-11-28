@@ -1,12 +1,28 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
+import { motion, useDragControls } from "motion/react"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+import {
+  DismissContext,
+  draggedPastThreshold,
+  useDismiss,
+} from "@/components/ui/motion-dismiss"
+import { useIsMobile } from "@/hooks/use-mobile"
+
+function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+  const dismiss = React.useCallback(
+    () => onOpenChange?.(false, undefined as never),
+    [onOpenChange],
+  )
+  return (
+    <DismissContext.Provider value={dismiss}>
+      <DialogPrimitive.Root data-slot="dialog" onOpenChange={onOpenChange} {...props} />
+    </DismissContext.Provider>
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -45,17 +61,42 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  const dismiss = useDismiss()
+  const isMobile = useIsMobile()
+  const dragControls = useDragControls()
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        {...props}
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
-        {...props}
+        render={
+          <motion.div
+            drag={isMobile ? "y" : false}
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={0.2}
+            dragMomentum={false}
+            onDragEnd={(_, info) => {
+              if (draggedPastThreshold(info, "y")) dismiss()
+            }}
+          />
+        }
       >
+        {isMobile && (
+          <div
+            aria-hidden
+            className="absolute top-1.5 left-1/2 z-10 flex h-6 w-14 -translate-x-1/2 cursor-grab touch-none items-start justify-center active:cursor-grabbing"
+            onPointerDown={(event) => dragControls.start(event)}
+          >
+            <span className="mt-1.5 h-1 w-8 rounded-full bg-foreground/25" />
+          </div>
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

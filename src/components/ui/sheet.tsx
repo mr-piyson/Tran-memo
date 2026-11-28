@@ -1,12 +1,28 @@
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
+import { motion, useDragControls } from "motion/react"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+import {
+  DismissContext,
+  draggedPastThreshold,
+  useDismiss,
+} from "@/components/ui/motion-dismiss"
+import { useIsMobile } from "@/hooks/use-mobile"
+
+function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
+  const dismiss = React.useCallback(
+    () => onOpenChange?.(false, undefined as never),
+    [onOpenChange],
+  )
+  return (
+    <DismissContext.Provider value={dismiss}>
+      <SheetPrimitive.Root data-slot="sheet" onOpenChange={onOpenChange} {...props} />
+    </DismissContext.Provider>
+  )
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
@@ -44,18 +60,45 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const dismiss = useDismiss()
+  const isMobile = useIsMobile()
+  const dragControls = useDragControls()
+  const axis = side === "left" || side === "right" ? "x" : "y"
+  const sign = side === "left" || side === "top" ? -1 : 1
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Popup
+        {...props}
         data-slot="sheet-content"
         data-side={side}
+        render={
+          <motion.div
+            drag={isMobile ? axis : false}
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={axis === "x" ? { left: 0, right: 0 } : { top: 0, bottom: 0 }}
+            dragElastic={0.2}
+            dragMomentum={false}
+            onDragEnd={(_, info) => {
+              if (draggedPastThreshold(info, axis, sign)) dismiss()
+            }}
+          />
+        }
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
           className
         )}
-        {...props}
       >
+        {isMobile && (
+          <div
+            aria-hidden
+            className="absolute top-1.5 left-1/2 z-10 flex h-6 w-14 -translate-x-1/2 cursor-grab touch-none items-start justify-center active:cursor-grabbing"
+            onPointerDown={(event) => dragControls.start(event)}
+          >
+            <span className="mt-1.5 h-1 w-8 rounded-full bg-foreground/25" />
+          </div>
+        )}
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close

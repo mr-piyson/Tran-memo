@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import AppSidebar from "@/components/AppSidebar";
+import PaneTransition from "@/components/PaneTransition";
 import ConfirmDialog from "@/components/dialogs/ConfirmDialog";
 import DealerDialog from "@/components/dialogs/DealerDialog";
 import NoteDialog from "@/components/dialogs/NoteDialog";
@@ -15,6 +16,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   useAddEntry,
   useDealers,
@@ -26,6 +28,7 @@ import {
   useThreadEntries,
 } from "@/hooks/use-ledger";
 import { isTauri, type Dealer, type EntryKind, type LedgerNote } from "@/lib/entries";
+import { paneDirection, paneKey, type PaneKey } from "@/lib/motion";
 import { useUIStore } from "@/store/ui";
 
 const errorMessage = (error: unknown) =>
@@ -113,6 +116,15 @@ export default function App() {
 
   useAndroidBack(pathname);
 
+  const router = useRouter();
+  const isMobile = useIsMobile();
+  const key = paneKey(pathname);
+  const previousPane = useRef<PaneKey | null>(null);
+  const direction = paneDirection(previousPane.current, key);
+  useEffect(() => {
+    previousPane.current = key;
+  }, [key]);
+
   // Restore the last opened dealer once the list is available.
   const restored = useRef(false);
   useEffect(() => {
@@ -195,6 +207,105 @@ export default function App() {
       ?.message ??
     null;
 
+  const dealersPane = (
+    <DealersPanel
+      dealers={dealers}
+      summaries={noteSummaries}
+      selectedId={dealerId}
+      currency={currency}
+      active={mobilePane === "dealers"}
+      // Detail is a separate pane: keep the list on desktop while it
+      // is open, but let the two swap on mobile (only the active one).
+      desktopActive={dealerId === null || isDetail}
+      onSelect={(id) =>
+        void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(id) } })
+      }
+      onNewDealer={() => openDialog("newDealer")}
+      onEditDealer={(dealer) => openDialog("editDealer", dealer.id)}
+      onDeleteDealer={requestDeleteDealer}
+      onDetailDealer={(dealer) =>
+        void navigate({
+          to: "/dealers/$dealerId/detail",
+          params: { dealerId: String(dealer.id) },
+        })
+      }
+    />
+  );
+
+  const notesPane = (
+    <LedgerNotesPanel
+      dealer={selectedDealer}
+      notes={notes}
+      summaries={dealerSummaries}
+      total={notesTotal}
+      selectedId={selectedNoteId}
+      currency={currency}
+      active={mobilePane === "notes"}
+      desktopActive={!isDetail && dealerId !== null}
+      onBack={() => void navigate({ to: "/" })}
+      onSelect={(id) =>
+        void navigate({
+          to: "/dealers/$dealerId/notes/$noteId",
+          params: { dealerId: String(dealerId), noteId: String(id) },
+        })
+      }
+      onNewNote={() => openDialog("newNote", dealerId)}
+      onEditNote={(note) => openDialog("editNote", note.id)}
+      onDeleteNote={requestDeleteNote}
+      onDetailDealer={(dealer) =>
+        void navigate({
+          to: "/dealers/$dealerId/detail",
+          params: { dealerId: String(dealer.id) },
+        })
+      }
+      onEditDealer={(dealer) => openDialog("editDealer", dealer.id)}
+      onDeleteDealer={() => requestDeleteDealer()}
+    />
+  );
+
+  const threadPane = (
+    <LedgerThread
+      dealer={selectedDealer}
+      note={selectedNote}
+      pages={threadQuery.data?.pages ?? []}
+      totals={threadTotals}
+      currency={currency}
+      active={mobilePane === "thread"}
+      isLoading={threadQuery.isLoading}
+      isFetchingNextPage={threadQuery.isFetchingNextPage}
+      hasNextPage={threadQuery.hasNextPage}
+      onLoadOlder={() => void threadQuery.fetchNextPage()}
+      onBack={() =>
+        void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(dealerId) } })
+      }
+      onDeleteNote={() => requestDeleteNote()}
+      onAddEntry={async (kind: EntryKind, amount: number, description: string) => {
+        if (selectedNoteId === null) return;
+        await addEntryMutation.mutateAsync({ kind, amountCents: amount, description });
+      }}
+      onRemoveEntry={async (id: number) => {
+        await removeEntryMutation.mutateAsync(id);
+      }}
+    />
+  );
+
+  const detailPane = isDetail ? (
+    <DealerDetailPanel
+      dealer={selectedDealer}
+      total={notesTotal}
+      currency={currency}
+      active
+      desktopActive
+      onClose={() =>
+        void navigate({
+          to: "/dealers/$dealerId",
+          params: { dealerId: String(dealerId) },
+        })
+      }
+      onDeleteDealer={requestDeleteDealer}
+    />
+  ) : null;
+
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={false}>
@@ -215,95 +326,29 @@ export default function App() {
           />
 
           <SidebarInset className="min-w-0">
-            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <DealersPanel
-                dealers={dealers}
-                summaries={noteSummaries}
-                selectedId={dealerId}
-                currency={currency}
-                active={mobilePane === "dealers"}
-                // Detail is a separate pane: keep the list on desktop while it
-                // is open, but let the two swap on mobile (only the active one).
-                desktopActive={dealerId === null || isDetail}
-                onSelect={(id) =>
-                  void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(id) } })
-                }
-                onNewDealer={() => openDialog("newDealer")}
-                onEditDealer={(dealer) => openDialog("editDealer", dealer.id)}
-                onDeleteDealer={requestDeleteDealer}
-                onDetailDealer={(dealer) =>
-                  void navigate({
-                    to: "/dealers/$dealerId/detail",
-                    params: { dealerId: String(dealer.id) },
-                  })
-                }
-              />
-              <LedgerNotesPanel
-                dealer={selectedDealer}
-                notes={notes}
-                summaries={dealerSummaries}
-                total={notesTotal}
-                selectedId={selectedNoteId}
-                currency={currency}
-                active={mobilePane === "notes"}
-                desktopActive={!isDetail && dealerId !== null}
-                onBack={() => void navigate({ to: "/" })}
-                onSelect={(id) =>
-                  void navigate({
-                    to: "/dealers/$dealerId/notes/$noteId",
-                    params: { dealerId: String(dealerId), noteId: String(id) },
-                  })
-                }
-                onNewNote={() => openDialog("newNote", dealerId)}
-                onEditNote={(note) => openDialog("editNote", note.id)}
-                onDeleteNote={requestDeleteNote}
-                onDetailDealer={(dealer) =>
-                  void navigate({
-                    to: "/dealers/$dealerId/detail",
-                    params: { dealerId: String(dealer.id) },
-                  })
-                }
-                onEditDealer={(dealer) => openDialog("editDealer", dealer.id)}
-                onDeleteDealer={() => requestDeleteDealer()}
-              />
-              <LedgerThread
-                dealer={selectedDealer}
-                note={selectedNote}
-                pages={threadQuery.data?.pages ?? []}
-                totals={threadTotals}
-                currency={currency}
-                active={mobilePane === "thread"}
-                isLoading={threadQuery.isLoading}
-                isFetchingNextPage={threadQuery.isFetchingNextPage}
-                hasNextPage={threadQuery.hasNextPage}
-                onLoadOlder={() => void threadQuery.fetchNextPage()}
-                onBack={() =>
-                  void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(dealerId) } })
-                }
-                onDeleteNote={() => requestDeleteNote()}
-                onAddEntry={async (kind: EntryKind, amount: number, description: string) => {
-                  if (selectedNoteId === null) return;
-                  await addEntryMutation.mutateAsync({ kind, amountCents: amount, description });
-                }}
-                onRemoveEntry={async (id: number) => {
-                  await removeEntryMutation.mutateAsync(id);
-                }}
-              />
-              {isDetail && (
-                <DealerDetailPanel
-                  dealer={selectedDealer}
-                  total={notesTotal}
-                  currency={currency}
-                  active
-                  desktopActive
-                  onClose={() =>
-                    void navigate({
-                      to: "/dealers/$dealerId",
-                      params: { dealerId: String(dealerId) },
-                    })
-                  }
-                  onDeleteDealer={requestDeleteDealer}
-                />
+            <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              {isMobile ? (
+                <PaneTransition
+                  paneKey={key}
+                  direction={direction}
+                  canGoBack={key !== "dealers"}
+                  onBack={() => void router.history.back()}
+                >
+                  {key === "dealers"
+                    ? dealersPane
+                    : key === "notes"
+                      ? notesPane
+                      : key === "thread"
+                        ? threadPane
+                        : detailPane}
+                </PaneTransition>
+              ) : (
+                <>
+                  {dealersPane}
+                  {notesPane}
+                  {threadPane}
+                  {detailPane}
+                </>
               )}
             </div>
 

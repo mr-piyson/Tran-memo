@@ -1,11 +1,27 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
+import { motion, useDragControls } from "motion/react"
 
 import { Button } from "@/components/ui/button"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+import {
+  DismissContext,
+  draggedPastThreshold,
+  useDismiss,
+} from "@/components/ui/motion-dismiss"
+import { useIsMobile } from "@/hooks/use-mobile"
+
+function AlertDialog({ onOpenChange, ...props }: AlertDialogPrimitive.Root.Props) {
+  const dismiss = React.useCallback(
+    () => onOpenChange?.(false, undefined as never),
+    [onOpenChange],
+  )
+  return (
+    <DismissContext.Provider value={dismiss}>
+      <AlertDialogPrimitive.Root data-slot="alert-dialog" onOpenChange={onOpenChange} {...props} />
+    </DismissContext.Provider>
+  )
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -37,24 +53,52 @@ function AlertDialogOverlay({
 }
 
 function AlertDialogContent({
+  children,
   className,
   size = "default",
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
 }) {
+  const dismiss = useDismiss()
+  const isMobile = useIsMobile()
+  const dragControls = useDragControls()
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
+        {...props}
         data-slot="alert-dialog-content"
         data-size={size}
+        render={
+          <motion.div
+            drag={isMobile ? "y" : false}
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={0.2}
+            dragMomentum={false}
+            onDragEnd={(_, info) => {
+              if (draggedPastThreshold(info, "y")) dismiss()
+            }}
+          />
+        }
         className={cn(
           "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
-        {...props}
-      />
+      >
+        {isMobile && (
+          <div
+            aria-hidden
+            className="absolute top-1.5 left-1/2 z-10 flex h-6 w-14 -translate-x-1/2 cursor-grab touch-none items-start justify-center active:cursor-grabbing"
+            onPointerDown={(event) => dragControls.start(event)}
+          >
+            <span className="mt-1.5 h-1 w-8 rounded-full bg-foreground/25" />
+          </div>
+        )}
+        {children}
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   )
 }

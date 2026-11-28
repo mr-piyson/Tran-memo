@@ -175,4 +175,17 @@ body,
   height: 100%;
 }
 
+/* Motion's useReducedMotion handles JS transitions; this covers the CSS ones.
+   Outside @layer, these rules already outrank Tailwind's layered utilities. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}
+
 
