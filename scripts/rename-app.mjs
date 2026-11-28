@@ -166,12 +166,12 @@ if (regenerateNative) {
     const generated = join(root, "src-tauri/gen", platform === "ios" ? "apple" : "android");
     rmSync(generated, { recursive: true, force: true });
     try {
-      execFileSync("pnpm", ["tauri", platform, "init", "--ci"], {
+      execFileSync("bun", ["run", "tauri", platform, "init", "--ci"], {
         cwd: root,
         stdio: "inherit",
       });
     } catch {
-      console.warn(`  ${platform} init failed; run \`pnpm tauri ${platform} init --ci\` manually.`);
+      console.warn(`  ${platform} init failed; run \`bun run tauri ${platform} init --ci\` manually.`);
     }
   }
 } else {

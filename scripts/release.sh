@@ -20,7 +20,7 @@ LIB_NAME="$(sed -n 's/^name = "\(.*\)_lib"$/\1/p' src-tauri/Cargo.toml | head -1
 LIB_NAME="${LIB_NAME:-${APP_NAME//-/_}}"
 
 macos() {
-  pnpm tauri build
+  bun run tauri build
   cp src-tauri/target/release/bundle/dmg/*.dmg .releases/
   cp -R src-tauri/target/release/bundle/macos/*.app .releases/
 }
@@ -41,7 +41,7 @@ windows() {
   printf '#!/bin/sh\nexec "%s" "$@"\n' "$makensis" > "$shim/makensis.exe"
   chmod +x "$shim/makensis.exe"
 
-  PATH="$shim:$PATH" pnpm tauri build --target x86_64-pc-windows-gnu -b nsis --ci
+  PATH="$shim:$PATH" bun run tauri build --target x86_64-pc-windows-gnu -b nsis --ci
   cp src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/*.exe .releases/
   rm -rf "$shim"
 }
@@ -54,7 +54,7 @@ android() {
   export ANDROID_SDK_ROOT="$ANDROID_HOME"
   export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-  pnpm tauri android build --ci --apk -t aarch64
+  bun run tauri android build --ci --apk -t aarch64
 
   local unsigned keystore signer
   unsigned="$(find src-tauri/gen/android/app/build/outputs/apk -name '*-unsigned.apk' | head -1)"

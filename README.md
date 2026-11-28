@@ -1,6 +1,6 @@
 # Ledger Notes
 
-A cross-platform money-tracker note app built with Tauri 2, React 19, Vite 8, Tailwind CSS 4, shadcn/ui (Base UI primitives) and TypeScript. It uses a WhatsApp-inspired layout: a tools rail, a dealer list, a ledger-note list, and a chat-style transaction timeline. All list views are virtualized with one custom row renderer.
+A cross-platform money-tracker note app built with Tauri 2, React 19, Vite 8, Tailwind CSS 4, mdui (Material You Web Components) and TypeScript. It uses a WhatsApp-inspired layout: a navigation drawer, a dealer list, a ledger-note list, and a chat-style transaction timeline. All list views are virtualized with one custom row renderer.
 
 Each dealer has ledger notes (`IN-00001`, `IN-00002`, …); each note is a conversation thread with its own income/expense entries (type, amount, description), stored in a local SQLite database.
 
@@ -10,39 +10,40 @@ Each dealer has ledger notes (`IN-00001`, `IN-00002`, …); each note is a conve
 | --- | --- |
 | Desktop / mobile shell | Tauri 2 (Rust) |
 | UI | React 19 + Vite 8 |
-| Components | shadcn/ui with Base UI primitives (`base-nova` style) |
-| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) |
+| Components | mdui 2 (Material You MD3 components) with cherry-picked `@mdui/icons` |
+| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + mdui MD3 tokens |
+| Sound | `uisfx` subtle cues, mutable in Settings |
 | Language | TypeScript 7 |
 | Storage | `@tauri-apps/plugin-sql` with SQLite, migrations in `src-tauri/src/lib.rs` |
 | Async data | TanStack Query — scoped queries, keyed invalidation, optimistic writes |
-| UI state | Zustand — dialogs, currency, confirmations, last selection |
+| UI state | Zustand — dialogs, currency, sound toggle, confirmations, last selection |
 | Navigation | TanStack Router with memory history (route depth = mobile back stack) |
 | Lists | `@tanstack/react-virtual` (virtualized single-column rows) |
-| Tests | Vitest (`pnpm test`) |
+| Tests | Vitest (`bun run test`) |
 
 ## Features
 
-- Desktop three-pane layout: tools rail, dealer list, ledger-note list, chat timeline
-- Mobile stacked views: dealers → notes → chat, with back buttons, tools rail, and Android hardware-back support
+- Desktop three-pane layout: navigation drawer, dealer list, ledger-note list, chat timeline
+- Mobile stacked views: dealers → notes → chat, with back buttons, navigation drawer, and Android hardware-back support
 - Create/delete dealers and ledger notes with emoji avatars, search, and phone numbers
 - Add income/expense "messages" with amount + description, per-note totals, delete entries
-- Currency selector in Settings; per-note and overall summaries
+- Currency selector and sound-effects toggle in Settings; per-note and overall summaries
 - SQLite in Tauri (WAL mode); `localStorage` fallback for browser UI development
 - Summaries aggregated in SQL, threads loaded in pages of 100 with optimistic add/delete
 
 ## Prerequisites
 
-- Node.js 22+ and pnpm
+- Bun 1.4+ (the only package manager used by this repo)
 - Rust 1.90+ (Tauri SQL plugin requirement) and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS
 
 ## Run
 
 ```bash
-pnpm install
-pnpm tauri dev
+bun install
+bun run tauri dev
 ```
 
-`pnpm dev` runs the frontend in a browser with a `localStorage` fallback, which is handy for quick UI work. Data in that mode is separate from the desktop app's SQLite database.
+`bun run dev` runs the frontend in a browser with a `localStorage` fallback, which is handy for quick UI work. Data in that mode is separate from the desktop app's SQLite database.
 
 ## Release artifacts
 
@@ -57,11 +58,11 @@ folder is git-ignored, so local builds never pollute version control:
 Rebuild one artifact or all of them with:
 
 ```bash
-pnpm release:macos
-pnpm release:windows
-pnpm release:android
-pnpm release:ios
-pnpm release:all
+bun run release:macos
+bun run release:windows
+bun run release:android
+bun run release:ios
+bun run release:all
 ```
 
 Each script builds the target, copies the installer into `.releases/`, and signs
@@ -71,12 +72,12 @@ the Android APK when a debug keystore is available. The scripts live in
 ### Renaming the app
 
 `app.config.json` is the single source of truth for the package name, display
-name, bundle identifier, and version. Change it there, then run `pnpm rename`
-(or `bun rename`). Flags override the file and are written back to it:
+name, bundle identifier, and version. Change it there, then run `bun run rename`.
+Flags override the file and are written back to it:
 
 ```bash
-bun rename --display-name "New Name" --version 1.2.0
-bun rename --identifier com.example.newname --native
+bun run rename --display-name "New Name" --version 1.2.0
+bun run rename --identifier com.example.newname --native
 ```
 
 Changing the package name regenerates the ignored `src-tauri/gen/` projects
@@ -86,7 +87,7 @@ the same config, so no script edits are needed.
 ## Build
 
 ```bash
-pnpm tauri build
+bun run tauri build
 ```
 
 macOS outputs land in `src-tauri/target/release/bundle/` (`Ledger Notes.app` and a `.dmg`).
@@ -97,7 +98,7 @@ native `makensis`:
 ```bash
 brew install mingw-w64 makensis
 rustup target add x86_64-pc-windows-gnu
-pnpm tauri build --target x86_64-pc-windows-gnu -b nsis --ci
+bun run tauri build --target x86_64-pc-windows-gnu -b nsis --ci
 ```
 
 `.cargo/config.toml` points the Windows GNU target at the Homebrew mingw linker.
@@ -124,8 +125,8 @@ export NDK_HOME="$ANDROID_HOME/ndk/<installed-ndk-version>"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-pnpm tauri android init --ci
-pnpm tauri android build --ci --apk -t aarch64
+bun run tauri android init --ci
+bun run tauri android build --ci --apk -t aarch64
 ```
 
 If `sdkmanager` only offers a dotted platform revision (e.g. `platforms;android-37.0`),
@@ -134,7 +135,7 @@ generated Gradle project can find it. APKs are written to
 `src-tauri/gen/android/app/build/outputs/apk/`.
 
 iOS requires full Xcode, CocoaPods, and an Apple signing certificate for a
-standard `pnpm tauri ios build`. On this machine the iOS simulator runtime and
+standard `bun run tauri ios build`. On this machine the iOS simulator runtime and
 signing certificate are unavailable, so the IPA in `.releases` was produced by
 building the Rust static library for `aarch64-apple-ios` and linking the `main.mm`
 entry point directly against the iPhoneOS SDK, then packaging the `.app` as a
@@ -146,29 +147,29 @@ certificate) and the iOS platform installed via
 For development:
 
 ```bash
-pnpm tauri android dev
+bun run tauri android dev
 
-pnpm tauri ios init
-pnpm tauri ios dev
+bun run tauri ios init
+bun run tauri ios dev
 ```
 
 ## Useful commands
 
 ```bash
-pnpm typecheck   # TypeScript check
-pnpm lint        # Biome lint (first-party code)
-pnpm knip        # Unused files / deps / exports
-pnpm sg:check    # Structural lint rules (e.g. no ag-grid imports)
-pnpm test        # Vitest unit / store-contract tests
-pnpm build       # Frontend production build
-pnpm size        # Bundle size budget (250 kB brotli)
-pnpm check       # All of the above in one command
+bun run typecheck   # TypeScript check
+bun run lint        # Biome lint (first-party code)
+bun run knip        # Unused files / deps / exports
+bun run sg:check    # Structural lint rules (e.g. no ag-grid imports)
+bun run test        # Vitest unit / store-contract tests
+bun run build       # Frontend production build
+bun run size        # Bundle size budget (250 kB brotli)
+bun run check       # All of the above in one command
 cargo check      # Rust check (run inside src-tauri)
 ```
 
 The SQLite file (`ledger.db`) lives in the platform app-data directory. The schema is created automatically by the migration in `src-tauri/src/lib.rs`.
 
-Change the currency from the Settings modal (sidebar on desktop / tools rail on mobile). The default is `BHD`, displayed with 3 decimals; supported currencies are listed in `CURRENCIES` in `src/lib/entries.ts`.
+Change the currency and mute UI sounds from the Settings dialog (navigation drawer on desktop and mobile). The default currency is `BHD`, displayed with 3 decimals; supported currencies are listed in `CURRENCIES` in `src/lib/entries.ts`.
 
 ## Architecture
 
@@ -181,12 +182,13 @@ Routes (`/`, `/dealers/$dealerId`, `/dealers/$dealerId/notes/$noteId`, `/dealers
 - `src/App.tsx` — composition, route-driven selection, mutation handlers
 - `src/lib/router.ts` — route tree, memory history, typed navigation
 - `src/hooks/use-ledger.ts` — query and mutation hooks (invalidation, optimistic updates)
-- `src/store/ui.ts` — Zustand UI state (dialogs, currency, confirmations, last selection)
+- `src/store/ui.ts` — Zustand UI state (dialogs, currency, sound toggle, confirmations, last selection)
 - `src/components/dialogs/` — dealer, note, settings, and confirm dialogs
-- `src/components/AppSidebar.tsx` — tools rail
+- `src/components/AppSidebar.tsx` — navigation drawer contents
+- `src/components/MduiControls.tsx` — React wrappers for mdui custom events and controlled props
+- `src/lib/mdui.ts` — cherry-picked mdui component/icon registrations and event helper
+- `src/lib/sound.ts` — lazily loaded `uisfx` cues with mute state
 - `src/components/ListGrid.tsx` — shared virtualized list (TanStack Virtual)
 - `src/components/LedgerPanels.tsx` — dealer list, ledger-note list, transaction thread and composer
 - `src/components/EmojiPicker.tsx` — emoji avatar picker (emoji-mart, loaded on demand)
-- `src/components/ui/` — generated shadcn/Base UI components
 - `src/lib/entries.ts` — SQLite/browser data store and formatting helpers
-- `src/lib/utils.ts` — shadcn `cn` helper

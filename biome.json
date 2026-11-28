@@ -8,6 +8,7 @@
       "!node_modules",
       "!src-tauri/target",
       "!src-tauri/gen",
+      "!ledger-poc.html",
       "!.releases",
       "!.cargo"
     ]
@@ -33,11 +34,5 @@
   "linter": {
     "enabled": true,
     "rules": { "preset": "recommended" }
-  },
-  "overrides": [
-    {
-      "includes": ["src/components/ui/**"],
-      "linter": { "enabled": false }
-    }
-  ]
+  }
 }
