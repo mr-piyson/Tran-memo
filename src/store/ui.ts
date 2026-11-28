@@ -1,11 +1,6 @@
 import { create } from "zustand";
 
-export type DialogName =
-  | "newEntity"
-  | "editEntity"
-  | "newInvoice"
-  | "editInvoice"
-  | null;
+export type DialogName = "newInvoice" | "editInvoice" | null;
 
 export interface ConfirmRequest {
   title: string;
@@ -20,7 +15,7 @@ interface UIState {
   openDialog: (dialog: Exclude<DialogName, null>, targetId?: number | null) => void;
   closeDialog: () => void;
 
-  /** Nested contact picker shown on top of the entity dialog. */
+  /** Nested contact picker shown on top of the entity form. */
   contactPickerOpen: boolean;
   openContactPicker: () => void;
   closeContactPicker: () => void;

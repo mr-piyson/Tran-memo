@@ -6,7 +6,7 @@ import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import EntityDialog from "@/features/entity/EntityDialog";
+import EntityPanel from "@/features/entity/EntityDialog";
 import InvoiceDialog from "@/features/invoice/InvoiceDialog";
 import { EntityDetail } from "@/features/entity/EntityDetail";
 import { EntityList } from "@/features/entity/EntityList";
@@ -81,7 +81,8 @@ export default function App() {
   const isReports = pathname === "/reports";
   const isTrash = pathname === "/trash";
   const isSettings = pathname.startsWith("/settings");
-  const isStandalone = isReports || isTrash || isSettings;
+  const isEntityForm = pathname === "/entities/new" || pathname.endsWith("/edit");
+  const isStandalone = isReports || isTrash || isSettings || isEntityForm;
 
   const error = useUIStore((state) => state.error);
   const setError = useUIStore((state) => state.setError);
@@ -196,8 +197,13 @@ export default function App() {
       onSelect={(id) =>
         void navigate({ to: "/entities/$entityId", params: { entityId: String(id) } })
       }
-      onNewEntity={() => openDialog("newEntity")}
-      onEditEntity={(entity) => openDialog("editEntity", entity.id)}
+      onNewEntity={() => void navigate({ to: "/entities/new" })}
+      onEditEntity={(entity) =>
+          void navigate({
+            to: "/entities/$entityId/edit",
+            params: { entityId: String(entity.id) },
+          })
+        }
       onDeleteEntity={requestDeleteEntity}
       onDetailEntity={(entity) =>
         void navigate({
@@ -234,7 +240,12 @@ export default function App() {
           params: { entityId: String(entity.id) },
         })
       }
-      onEditEntity={(entity) => openDialog("editEntity", entity.id)}
+      onEditEntity={(entity) =>
+          void navigate({
+            to: "/entities/$entityId/edit",
+            params: { entityId: String(entity.id) },
+          })
+        }
       onDeleteEntity={() => requestDeleteEntity()}
     />
   );
@@ -284,7 +295,12 @@ export default function App() {
       onClose={() =>
         void navigate({ to: "/entities/$entityId", params: { entityId: String(entityId) } })
       }
-      onEditEntity={(entity) => openDialog("editEntity", entity.id)}
+      onEditEntity={(entity) =>
+          void navigate({
+            to: "/entities/$entityId/edit",
+            params: { entityId: String(entity.id) },
+          })
+        }
       onDeleteEntity={requestDeleteEntity}
     />
   ) : null;
@@ -293,6 +309,8 @@ export default function App() {
     <ReportsPage />
   ) : isTrash ? (
     <TrashPage />
+  ) : isEntityForm ? (
+    <EntityPanel entity={selectedEntity} entityId={entityId} />
   ) : isSettings ? (
     <SettingsPage />
   ) : null;
@@ -312,7 +330,7 @@ export default function App() {
           <AppSidebar
             layoutDirection={layoutDirection}
             onEntities={() => void navigate({ to: "/" })}
-            onNewEntity={() => openDialog("newEntity")}
+            onNewEntity={() => void navigate({ to: "/entities/new" })}
             onReports={() => void navigate({ to: "/reports" })}
             onTrash={() => void navigate({ to: "/trash" })}
             onSettings={() => void navigate({ to: "/settings" })}
@@ -361,7 +379,6 @@ export default function App() {
               </Alert>
             )}
 
-            <EntityDialog />
             <InvoiceDialog entityId={entityId} />
             <ConfirmDialog />
           </SidebarInset>

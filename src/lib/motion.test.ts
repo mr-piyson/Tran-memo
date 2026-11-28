@@ -8,7 +8,10 @@ describe("paneKey", () => {
     expect(paneKey("/entities/1")).toBe("invoices");
     expect(paneKey("/entities/1/invoices/2")).toBe("invoice");
     expect(paneKey("/entities/1/detail")).toBe("detail");
+    expect(paneKey("/entities/new")).toBe("entityForm");
+    expect(paneKey("/entities/1/edit")).toBe("entityForm");
     expect(paneKey("/reports")).toBe("reports");
+    expect(paneKey("/trash")).toBe("trash");
     expect(paneKey("/settings")).toBe("settings");
     expect(paneKey("/settings/general")).toBe("settingsSection");
   });

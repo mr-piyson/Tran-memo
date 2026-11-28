@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   MailIcon,
   PhoneIcon,
@@ -11,10 +11,10 @@ import { BackIcon } from "@/components/shared/DirectionalIcons";
 import ContactPickerDialog from "@/features/entity/ContactPickerDialog";
 import { EntityAvatar } from "@/features/entity/EntityAvatar";
 import EmojiPicker from "@/components/shared/EmojiPicker";
+import { headerClass, headerTitleClass } from "@/components/shared/panel";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useCreateEntity, useEntities, useUpdateEntity } from "@/hooks/use-entities";
+import { useCreateEntity, useUpdateEntity } from "@/hooks/use-entities";
 import type { Contact } from "@/lib/contacts";
 import type { Entity } from "@/lib/db/store";
 import { invoicesRoute } from "@/app/router";
@@ -22,8 +22,6 @@ import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/ui";
 
 const DEFAULT_EMOJI = "💬";
-const fullScreenDialogClass =
-  "fixed inset-0 top-0 start-0 z-50 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-card p-0 ring-0 sm:max-w-none";
 
 type FieldName = "name" | "kind" | "phone" | "email" | "note";
 type Values = Record<FieldName, string>;
@@ -36,25 +34,45 @@ const validation = {
   note: () => true,
 };
 
-export default function EntityDialog() {
-  const dialog = useUIStore((state) => state.dialog);
-  const targetId = useUIStore((state) => state.dialogTargetId);
-  const closeDialog = useUIStore((state) => state.closeDialog);
-  const { data: entities } = useEntities();
+/** Rendered as a routed pane, not an overlay dialog. */
+export default function EntityPanel({
+  entity,
+  entityId,
+}: {
+  entity: Entity | null;
+  entityId: number | null;
+}) {
+  const navigate = useNavigate();
+  const router = useRouter();
+  const back = () => {
+    if (router.history.canGoBack()) return router.history.back();
+    if (entity) {
+      void navigate({ to: invoicesRoute.to, params: { entityId: String(entity.id) } });
+    } else {
+      void navigate({ to: "/" });
+    }
+  };
 
-  const open = dialog === "newEntity" || dialog === "editEntity";
-  const target = entities?.find((entity) => entity.id === targetId) ?? null;
+  if (entityId !== null && !entity) {
+    return (
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <div className={headerClass}>
+          <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={back}>
+            <BackIcon />
+          </Button>
+          <div className={cn(headerTitleClass, "truncate")}>Entity not found</div>
+        </div>
+        <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+          This entity may have been deleted.
+        </div>
+      </section>
+    );
+  }
 
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
-      {open && (!targetId || target) && (
-        <EntityForm key={targetId ?? "new"} entity={target} onDone={closeDialog} />
-      )}
-    </Dialog>
-  );
+  return <EntityForm key={entityId ?? "new"} entity={entity} onBack={back} />;
 }
 
-function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => void }) {
+function EntityForm({ entity, onBack }: { entity: Entity | null; onBack: () => void }) {
   const [values, setValues] = useState<Values>({
     name: entity?.name ?? "",
     kind: entity?.kind ?? "",
@@ -78,6 +96,8 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
   const setError = useUIStore((state) => state.setError);
   const navigate = useNavigate();
   const saving = createEntity.isPending || updateEntity.isPending;
+
+  useEffect(() => () => closeContactPicker(), [closeContactPicker]);
 
   function setValue(field: FieldName, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -113,11 +133,11 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
     try {
       if (entity) {
         await updateEntity.mutateAsync({ id: entity.id, patch: input });
+        onBack();
       } else {
         const created = await createEntity.mutateAsync(input);
-        void navigate({ to: invoicesRoute.to, params: { entityId: String(created.id) } });
+        await navigate({ to: invoicesRoute.to, params: { entityId: String(created.id) } });
       }
-      onDone();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -125,15 +145,15 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
 
   return (
     <>
-      <DialogContent showCloseButton={false} className={fullScreenDialogClass}>
-        <div className="flex h-[52px] flex-none items-center gap-2 border-b px-2.5">
-          <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={onDone}>
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <div className={headerClass}>
+          <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={onBack}>
             <BackIcon />
           </Button>
           <div className="min-w-0 flex-1">
-            <DialogTitle className="truncate text-base font-bold">
+            <div className={cn(headerTitleClass, "truncate")}>
               {entity ? "Edit entity" : "New entity"}
-            </DialogTitle>
+            </div>
           </div>
         </div>
 
@@ -238,7 +258,7 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
               type="button"
               variant="secondary"
               className="h-9 flex-1 rounded-[10px] border-2 border-foreground/50 text-sm"
-              onClick={onDone}
+              onClick={onBack}
             >
               Cancel
             </Button>
@@ -251,7 +271,7 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
             </Button>
           </div>
         </form>
-      </DialogContent>
+      </section>
 
       <ContactPickerDialog
         open={contactPickerOpen}

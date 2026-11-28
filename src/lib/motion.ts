@@ -3,6 +3,7 @@ export type PaneKey =
   | "invoices"
   | "invoice"
   | "detail"
+  | "entityForm"
   | "reports"
   | "trash"
   | "settings"
@@ -17,6 +18,7 @@ export const MOTION = {
 };
 
 export function paneKey(pathname: string): PaneKey {
+  if (pathname === "/entities/new" || pathname.endsWith("/edit")) return "entityForm";
   if (pathname.startsWith("/reports")) return "reports";
   if (pathname.startsWith("/trash")) return "trash";
   if (pathname.startsWith("/settings/")) return "settingsSection";

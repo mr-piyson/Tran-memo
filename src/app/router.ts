@@ -32,6 +32,16 @@ export const entityDetailRoute = createRoute({
   path: "/entities/$entityId/detail",
 });
 
+export const newEntityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/entities/new",
+});
+
+export const editEntityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/entities/$entityId/edit",
+});
+
 export const reportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reports",
@@ -57,6 +67,8 @@ const routeTree = rootRoute.addChildren([
   invoicesRoute,
   invoiceRoute,
   entityDetailRoute,
+  newEntityRoute,
+  editEntityRoute,
   reportsRoute,
   trashRoute,
   settingsRoute,
