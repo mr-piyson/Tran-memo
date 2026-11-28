@@ -277,7 +277,7 @@ export function InvoiceDetail({
         {entity && <AvatarForEntity entity={entity} />}
         <div className="min-w-0 flex-1">
           <div className={cn(headerTitleClass, "truncate")}>
-            {entity?.name ?? "Entity"}
+            {entity?.name ?? "No entity selected"}
             {invoice && (
               <Badge variant="secondary" className="ms-2 align-middle font-normal">
                 {invoice.code}
@@ -285,7 +285,13 @@ export function InvoiceDetail({
             )}
           </div>
           <div className={headerSubClass}>
-            Spent: <span className="text-danger">{formatAmount(total)}</span>
+            {invoice ? (
+              <>
+                Spent: <span className="text-danger">{formatAmount(total)}</span>
+              </>
+            ) : (
+              "No invoice selected"
+            )}
           </div>
         </div>
         {invoice && (
@@ -312,7 +318,11 @@ export function InvoiceDetail({
       {!isLoading && lines.length === 0 ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <EmptyPanel
-            text="No lines yet — add a category, price and description below"
+            text={
+              invoice
+                ? "No lines yet — add a category, price and description below"
+                : "Select an invoice to see its lines"
+            }
             icon={<ReceiptTextIcon strokeWidth={1} className="size-[90px]" />}
           />
         </div>

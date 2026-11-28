@@ -126,7 +126,9 @@ export function InvoiceList({
 
       {!entity || invoices.length === 0 ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <EmptyPanel text="No invoices yet" />
+          <EmptyPanel
+            text={!entity ? "Select an entity to see its invoices" : "No invoices yet"}
+          />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 pb-24">
@@ -140,8 +142,8 @@ export function InvoiceList({
               return (
                 <div
                   className={cn(
-                    "relative mx-2.5 mt-1.5 cursor-pointer overflow-hidden rounded-xl bg-[linear-gradient(var(--surface-raised),var(--surface-sunken))] shadow-card hover:bg-[linear-gradient(var(--surface-raised-hover),var(--surface-raised))]",
-                    selectedId === invoice.id && "outline-2 outline-primary-hover",
+                    "relative mx-0.5 cursor-pointer overflow-hidden bg-[linear-gradient(var(--surface-raised),var(--surface-sunken))] shadow-card hover:bg-[linear-gradient(var(--surface-raised-hover),var(--surface-raised))]",
+                    selectedId === invoice.id && "outline-1 outline-primary-hover",
                   )}
                   style={{ "--tone": tone } as CSSProperties}
                 >

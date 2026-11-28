@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
 export type DialogName =
   | "newEntity"
@@ -7,11 +6,6 @@ export type DialogName =
   | "newInvoice"
   | "editInvoice"
   | null;
-
-export interface Selection {
-  entityId: number;
-  invoiceId: number | null;
-}
 
 export interface ConfirmRequest {
   title: string;
@@ -37,38 +31,22 @@ interface UIState {
   confirm: ConfirmRequest | null;
   requestConfirm: (request: ConfirmRequest) => void;
   closeConfirm: () => void;
-
-  /** Last valid selection, restored on cold start. Data itself lives in SQLite. */
-  lastSelection: Selection | null;
-  rememberSelection: (selection: Selection) => void;
 }
 
-export const useUIStore = create<UIState>()(
-  persist(
-    (set) => ({
-      dialog: null,
-      dialogTargetId: null,
-      openDialog: (dialog, targetId = null) => set({ dialog, dialogTargetId: targetId }),
-      closeDialog: () =>
-        set({ dialog: null, dialogTargetId: null, contactPickerOpen: false }),
+export const useUIStore = create<UIState>()((set) => ({
+  dialog: null,
+  dialogTargetId: null,
+  openDialog: (dialog, targetId = null) => set({ dialog, dialogTargetId: targetId }),
+  closeDialog: () => set({ dialog: null, dialogTargetId: null, contactPickerOpen: false }),
 
-      contactPickerOpen: false,
-      openContactPicker: () => set({ contactPickerOpen: true }),
-      closeContactPicker: () => set({ contactPickerOpen: false }),
+  contactPickerOpen: false,
+  openContactPicker: () => set({ contactPickerOpen: true }),
+  closeContactPicker: () => set({ contactPickerOpen: false }),
 
-      error: null,
-      setError: (error) => set({ error }),
+  error: null,
+  setError: (error) => set({ error }),
 
-      confirm: null,
-      requestConfirm: (confirm) => set({ confirm }),
-      closeConfirm: () => set({ confirm: null }),
-
-      lastSelection: null,
-      rememberSelection: (lastSelection) => set({ lastSelection }),
-    }),
-    {
-      name: "ledger:ui",
-      partialize: (state) => ({ lastSelection: state.lastSelection }),
-    },
-  ),
-);
+  confirm: null,
+  requestConfirm: (confirm) => set({ confirm }),
+  closeConfirm: () => set({ confirm: null }),
+}));

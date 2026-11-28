@@ -273,7 +273,6 @@ function DataSettings() {
           return;
         }
         localStorage.removeItem(STORAGE_KEY);
-        useUIStore.setState({ lastSelection: null });
         queryClient.clear();
         await navigate({ to: "/", replace: true });
       },

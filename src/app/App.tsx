@@ -85,7 +85,6 @@ export default function App() {
   const setError = useUIStore((state) => state.setError);
   const openDialog = useUIStore((state) => state.openDialog);
   const requestConfirm = useUIStore((state) => state.requestConfirm);
-  const rememberSelection = useUIStore((state) => state.rememberSelection);
 
   const entitiesQuery = useEntities();
   const summariesQuery = useInvoiceSummaries();
@@ -93,10 +92,9 @@ export default function App() {
   const categoriesQuery = useCategories();
   const settingsQuery = useSettings();
 
-  const selectedInvoiceId =
-    entityId === null
-      ? null
-      : (explicitInvoiceId ?? invoicesQuery.data?.[0]?.id ?? null);
+  // An invoice is selected only when the route names one; never fall back to
+  // the first invoice so an unselected state stays visible and intentional.
+  const selectedInvoiceId = entityId === null ? null : explicitInvoiceId;
   const linesQuery = useInvoiceLines(isDetail || isStandalone ? null : selectedInvoiceId);
 
   const entities = entitiesQuery.data ?? [];
@@ -132,29 +130,6 @@ export default function App() {
   useEffect(() => {
     previousPane.current = mobilePane;
   }, [mobilePane]);
-
-  // Restore the last opened entity once the list is available.
-  const restored = useRef(false);
-  useEffect(() => {
-    if (restored.current || !entitiesQuery.data) return;
-    restored.current = true;
-    const last = useUIStore.getState().lastSelection;
-    if (
-      entityId === null &&
-      last &&
-      entitiesQuery.data.some((entity) => entity.id === last.entityId)
-    ) {
-      void navigate({
-        to: "/entities/$entityId",
-        params: { entityId: String(last.entityId) },
-        replace: true,
-      });
-    }
-  }, [entitiesQuery.data, entityId, navigate]);
-
-  useEffect(() => {
-    if (entityId !== null) rememberSelection({ entityId, invoiceId: selectedInvoiceId });
-  }, [entityId, selectedInvoiceId, rememberSelection]);
 
   const deleteEntityMutation = useDeleteEntity();
   const deleteInvoiceMutation = useDeleteInvoice(selectedInvoiceId ?? -1);
@@ -276,7 +251,11 @@ export default function App() {
       hasNextPage={linesQuery.hasNextPage}
       onLoadOlder={() => void linesQuery.fetchNextPage()}
       onBack={() =>
-        void navigate({ to: "/entities/$entityId", params: { entityId: String(entityId) } })
+        void navigate(
+          entityId === null
+            ? { to: "/" }
+            : { to: "/entities/$entityId", params: { entityId: String(entityId) } },
+        )
       }
       onDeleteInvoice={() => requestDeleteInvoice()}
       onAddLine={async (input) => {
