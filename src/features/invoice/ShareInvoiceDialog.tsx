@@ -34,6 +34,7 @@ import {
 } from "@/lib/invoice-share";
 import { invoicePdfBytes, invoicePdfFileName } from "@/lib/invoice-pdf";
 import { sharePdf, shareText } from "@/lib/share";
+import { cn } from "@/lib/utils";
 
 export function ShareInvoiceDialog({
   open,
@@ -50,7 +51,7 @@ export function ShareInvoiceDialog({
   categories: Category[];
   dateFormat: DateFormat;
 }) {
-  const [format, setFormat] = useState<InvoiceShareFormat>("text");
+  const [format, setFormat] = useState<InvoiceShareFormat>("pdf");
   const [lines, setLines] = useState<InvoiceLine[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -186,7 +187,7 @@ export function ShareInvoiceDialog({
             <p className="text-xs text-muted-foreground">{hint}</p>
           </Field>
 
-          <div className="flex min-h-0 flex-col gap-1.5">
+          <div className="flex min-h-0 min-w-0 flex-col gap-1.5">
             <span className="text-xs font-medium">Preview</span>
             {format === "pdf" ? (
               <div className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-md border border-dashed p-3 text-center">
@@ -203,7 +204,12 @@ export function ShareInvoiceDialog({
                 </span>
               </div>
             ) : (
-              <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-[11px] whitespace-pre-wrap break-words">
+              <pre
+                className={cn(
+                  "max-h-40 w-full min-w-0 max-w-full overflow-x-hidden overflow-y-auto rounded-md bg-muted p-2 text-[11px] whitespace-pre-wrap",
+                  format === "csv" ? "break-all" : "break-words",
+                )}
+              >
                 {loading ? "Loading lines…" : loadError ? "Lines could not be loaded." : preview}
               </pre>
             )}

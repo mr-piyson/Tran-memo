@@ -9,10 +9,10 @@ export const INVOICE_SHARE_FORMATS: readonly {
   label: string;
   hint: string;
 }[] = [
+  { value: "pdf", label: "PDF", hint: "Formatted invoice document" },
   { value: "text", label: "Text", hint: "A readable receipt" },
   { value: "csv", label: "CSV", hint: "For spreadsheets" },
   { value: "json", label: "JSON", hint: "Structured data" },
-  { value: "pdf", label: "PDF", hint: "Formatted invoice document" },
 ];
 
 export interface InvoiceShareData {
