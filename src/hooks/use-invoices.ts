@@ -10,6 +10,7 @@ import {
   getStore,
   type InvoiceLine,
   type InvoiceLinePage,
+  type InvoiceLinePatch,
   type NewInvoiceLine,
 } from "@/lib/db/store";
 import { queryKeys } from "@/lib/query-keys";
@@ -104,6 +105,49 @@ export function useAddInvoiceLine(invoiceId: number) {
           pages: [{ ...first, lines: [optimistic, ...first.lines] }, ...rest],
         };
       });
+      return { previous };
+    },
+    onError: (_error, _input, context) => {
+      if (context?.previous) client.setQueryData(key, context.previous);
+    },
+    onSettled: invalidate,
+  });
+}
+
+function lineRowPatch(patch: InvoiceLinePatch): Partial<InvoiceLine> {
+  return {
+    ...(patch.description !== undefined ? { description: patch.description } : {}),
+    ...(patch.amountMinor !== undefined ? { amount_minor: patch.amountMinor } : {}),
+    ...(patch.categoryId !== undefined ? { category_id: patch.categoryId } : {}),
+  };
+}
+
+export function useUpdateInvoiceLine(invoiceId: number) {
+  const client = useQueryClient();
+  const invalidate = useInvalidate();
+  const key = queryKeys.lines(invoiceId);
+
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: InvoiceLinePatch }) => {
+      const store = await getStore();
+      await store.updateInvoiceLine(id, patch);
+    },
+    onMutate: async ({ id, patch }) => {
+      await client.cancelQueries({ queryKey: key });
+      const previous = client.getQueryData<InfiniteData<InvoiceLinePage>>(key);
+      client.setQueryData<InfiniteData<InvoiceLinePage>>(key, (old) =>
+        old
+          ? {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                lines: page.lines.map((line) =>
+                  line.id === id ? { ...line, ...lineRowPatch(patch) } : line,
+                ),
+              })),
+            }
+          : old,
+      );
       return { previous };
     },
     onError: (_error, _input, context) => {

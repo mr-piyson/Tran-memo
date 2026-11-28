@@ -244,6 +244,26 @@ export async function createSqliteStore(db: Database): Promise<LedgerStore> {
       await touch(invoiceId);
     },
 
+    updateInvoiceLine: async (id, patch) => {
+      const fields: string[] = [];
+      const values: unknown[] = [];
+      if (patch.description !== undefined) {
+        fields.push(`description = $${values.length + 1}`);
+        values.push(patch.description);
+      }
+      if (patch.amountMinor !== undefined) {
+        fields.push(`amount_minor = $${values.length + 1}`);
+        values.push(patch.amountMinor);
+      }
+      if (patch.categoryId !== undefined) {
+        fields.push(`category_id = $${values.length + 1}`);
+        values.push(patch.categoryId);
+      }
+      if (fields.length === 0) return;
+      values.push(id);
+      await db.execute(`UPDATE invoice_lines SET ${fields.join(", ")} WHERE id = $${values.length}`, values);
+    },
+
     removeInvoiceLine: async (id) => {
       await db.execute("DELETE FROM invoice_lines WHERE id = $1", [id]);
     },

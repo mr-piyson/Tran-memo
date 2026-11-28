@@ -74,6 +74,12 @@ export interface NewInvoiceLine {
   amountMinor: number;
 }
 
+export interface InvoiceLinePatch {
+  description?: string;
+  amountMinor?: number;
+  categoryId?: number | null;
+}
+
 /** One page of lines, newest first; nextCursor is null at the oldest page. */
 export interface InvoiceLinePage {
   lines: InvoiceLine[];
@@ -172,6 +178,7 @@ export interface LedgerStore {
     cursor?: string,
   ): Promise<InvoiceLinePage>;
   addInvoiceLine(input: NewInvoiceLine): Promise<void>;
+  updateInvoiceLine(id: number, patch: InvoiceLinePatch): Promise<void>;
   removeInvoiceLine(id: number): Promise<void>;
 
   listCategories(): Promise<Category[]>;

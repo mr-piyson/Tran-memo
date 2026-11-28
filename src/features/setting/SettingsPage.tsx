@@ -109,7 +109,7 @@ function SettingsHome() {
                 }
                 className="flex w-full items-center gap-3 px-3.5 py-3 text-start transition-colors hover:bg-overlay-hover"
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-primary [&_svg]:size-[18px]">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-foreground [&_svg]:size-[18px]">
                   <item.icon />
                 </span>
                 <span className="min-w-0 flex-1">

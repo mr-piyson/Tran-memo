@@ -258,6 +258,17 @@ export function createBrowserStore(): LedgerStore {
       write(data);
     },
 
+    updateInvoiceLine: async (id, patch) => {
+      const data = read();
+      const line = data.lines.find((item) => item.id === id);
+      if (!line) return;
+      if (patch.description !== undefined) line.description = patch.description;
+      if (patch.amountMinor !== undefined) line.amount_minor = patch.amountMinor;
+      if (patch.categoryId !== undefined) line.category_id = patch.categoryId;
+      touch(data, line.invoice_id);
+      write(data);
+    },
+
     removeInvoiceLine: async (id) => {
       const data = read();
       write({ ...data, lines: data.lines.filter((line) => line.id !== id) });

@@ -133,7 +133,7 @@ export function InvoiceList({
           <ListGrid
             rows={invoices}
             getRowId={(invoice) => String(invoice.id)}
-            rowHeight={88}
+            rowHeight={80}
             renderRow={(invoice) => {
               const summary = summaries.get(invoice.id);
               const tone = "var(--bar-red)";
@@ -151,15 +151,15 @@ export function InvoiceList({
                         <Button
                           variant="ghost"
                           className="h-auto w-full justify-start rounded-none p-3 text-start hover:bg-transparent"
-                          aria-label={`Open ${invoice.code}`}
+                          aria-label={`Open ${invoice.label || invoice.code}`}
                           onClick={() => onSelect(invoice.id)}
                         />
                       }
                     >
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-lg font-normal tracking-[0.2px] text-amount-blue">
-                            {invoice.code}
+                          <span className="truncate text-[15px]" title={invoice.label || "Invoice"}>
+                            {invoice.label || "Invoice"}
                           </span>
                           <span className={cn(rowMetaClass, "shrink-0")}>
                             {formatListDate(invoice.created_at, dateFormat)}
@@ -168,9 +168,9 @@ export function InvoiceList({
                         <span className="mt-1 flex items-center justify-between gap-2">
                           <span
                             className={cn(rowMetaClass, "truncate")}
-                            title={`${invoice.label || "Invoice"} · ${summary?.count ?? 0} lines`}
+                            title={`${invoice.code} · ${summary?.count ?? 0} lines`}
                           >
-                            {invoice.label || "Invoice"}
+                            {invoice.code}
                             {` · ${summary?.count ?? 0} lines`}
                           </span>
                           {summary && summary.expense > 0 && (

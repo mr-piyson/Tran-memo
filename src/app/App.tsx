@@ -19,6 +19,7 @@ import {
   useInvoiceSummaries,
   useInvoices,
   useRemoveInvoiceLine,
+  useUpdateInvoiceLine,
 } from "@/hooks/use-invoices";
 import { useDeleteEntity, useEntities } from "@/hooks/use-entities";
 import { useCategories } from "@/hooks/use-categories";
@@ -158,6 +159,7 @@ export default function App() {
   const deleteEntityMutation = useDeleteEntity();
   const deleteInvoiceMutation = useDeleteInvoice(selectedInvoiceId ?? -1);
   const addLineMutation = useAddInvoiceLine(selectedInvoiceId ?? -1);
+  const updateLineMutation = useUpdateInvoiceLine(selectedInvoiceId ?? -1);
   const removeLineMutation = useRemoveInvoiceLine(selectedInvoiceId ?? -1);
 
   function requestDeleteEntity(target?: Entity) {
@@ -280,6 +282,9 @@ export default function App() {
       onAddLine={async (input) => {
         if (selectedInvoiceId === null) return;
         await addLineMutation.mutateAsync(input);
+      }}
+      onUpdateLine={async ({ id, ...patch }) => {
+        await updateLineMutation.mutateAsync({ id, patch });
       }}
       onRemoveLine={async (id) => {
         await removeLineMutation.mutateAsync(id);
