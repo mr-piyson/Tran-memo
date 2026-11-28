@@ -233,11 +233,11 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-sm shrink-0 gap-2 px-2 pt-1.5 pb-[var(--safe-area-inset-bottom)]">
+          <div className="mx-auto mb-4 flex w-full max-w-sm shrink-0 gap-2 px-2 pt-1.5 pb-[var(--safe-area-inset-bottom)]">
             <Button
               type="button"
-              variant="outline"
-              className="h-9 flex-1 rounded-[10px] border-2 border-primary-hover text-sm"
+              variant="secondary"
+              className="h-9 flex-1 rounded-[10px] border-2 border-foreground/50 text-sm"
               onClick={onDone}
             >
               Cancel
