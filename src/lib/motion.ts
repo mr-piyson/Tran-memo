@@ -4,6 +4,7 @@ export type PaneKey =
   | "invoice"
   | "detail"
   | "reports"
+  | "trash"
   | "settings"
   | "settingsSection";
 export type PaneDirection = -1 | 0 | 1;
@@ -17,6 +18,7 @@ export const MOTION = {
 
 export function paneKey(pathname: string): PaneKey {
   if (pathname.startsWith("/reports")) return "reports";
+  if (pathname.startsWith("/trash")) return "trash";
   if (pathname.startsWith("/settings/")) return "settingsSection";
   if (pathname.startsWith("/settings")) return "settings";
   if (pathname.endsWith("/detail")) return "detail";
@@ -28,7 +30,7 @@ export function paneKey(pathname: string): PaneKey {
 
 function depth(key: PaneKey): number {
   if (key === "entities") return 0;
-  if (key === "invoices" || key === "reports" || key === "settings") return 1;
+  if (key === "invoices" || key === "reports" || key === "trash" || key === "settings") return 1;
   if (key === "settingsSection") return 2;
   return 2;
 }

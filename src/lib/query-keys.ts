@@ -5,6 +5,7 @@ export const queryKeys = {
   invoiceSummaries: ["invoice-summaries"] as const,
   lines: (invoiceId: number) => ["invoice-lines", invoiceId] as const,
   categories: ["categories"] as const,
+  trash: ["trash"] as const,
   settings: ["settings"] as const,
   reports: {
     categories: (from?: string, to?: string) => ["reports", "categories", from ?? "", to ?? ""] as const,

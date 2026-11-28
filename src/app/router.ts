@@ -37,6 +37,11 @@ export const reportsRoute = createRoute({
   path: "/reports",
 });
 
+export const trashRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/trash",
+});
+
 export const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings",
@@ -53,6 +58,7 @@ const routeTree = rootRoute.addChildren([
   invoiceRoute,
   entityDetailRoute,
   reportsRoute,
+  trashRoute,
   settingsRoute,
   settingsSectionRoute,
 ]);

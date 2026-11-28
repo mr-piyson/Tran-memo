@@ -956,6 +956,12 @@ export async function createSqliteStore(db: Database): Promise<SyncStore> {
       }
     },
 
+    restoreTrashedRow: async (entityType, publicId) => {
+      const id = await localIdOf(entityType, publicId);
+      if (id === null) return;
+      await markMutation(entityType, id, "restore", clock.next());
+    },
+
     listSyncEvents: async (unreadOnly = false) => {
       const rows = await db.select<SyncEventRow[]>(
         `SELECT id, server_seq, entity_type, record_public_id, operation, summary, payload,

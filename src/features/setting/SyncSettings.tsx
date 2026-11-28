@@ -2,22 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getStore, isSyncStore, isTauri, type SyncEvent, type SyncState, type SyncStore, type TrashedRow } from "@/lib/db/store";
+import { getStore, isSyncStore, isTauri, type SyncEvent, type SyncState, type SyncStore } from "@/lib/db/store";
 import { login, logout, register } from "@/lib/sync/api";
 import { deleteSyncToken, getSyncToken, setSyncToken } from "@/lib/sync/credentials";
 import { syncNow } from "@/lib/sync/worker";
-
-const LABELS: Record<TrashedRow["entityType"], string> = {
-  entities: "Entity",
-  invoices: "Invoice",
-  invoice_lines: "Line",
-  categories: "Category",
-};
-
-function describe(row: TrashedRow): string {
-  const name = row.payload.name ?? row.payload.description ?? row.payload.code ?? row.publicId;
-  return `${LABELS[row.entityType]} · ${String(name)}`;
-}
 
 export function SyncSettings() {
   const [store, setStore] = useState<SyncStore | null>(null);
@@ -27,7 +15,6 @@ export function SyncSettings() {
   const [password, setPassword] = useState("");
   const [createAccount, setCreateAccount] = useState(false);
   const [events, setEvents] = useState<SyncEvent[]>([]);
-  const [trash, setTrash] = useState<TrashedRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -39,7 +26,6 @@ export function SyncSettings() {
     setState(currentState);
     setServerUrl(currentState.serverUrl);
     setEvents(await current.listSyncEvents(true));
-    setTrash(await current.listTrashed());
   }, []);
 
   useEffect(() => {
@@ -182,39 +168,6 @@ export function SyncSettings() {
         )}
       </CardContent>
 
-      <CardContent className="flex flex-col gap-2">
-        <span className="text-xs font-medium">Trash</span>
-        {trash.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">Nothing in the trash.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border text-[11px]">
-            {trash.map((row) => (
-              <li key={`${row.entityType}:${row.publicId}`} className="flex items-center justify-between gap-2 py-1.5">
-                <span className="min-w-0 truncate">
-                  {describe(row)}
-                  {row.deletedAt && (
-                    <span className="text-muted-foreground"> · {new Date(row.deletedAt).toLocaleDateString()}</span>
-                  )}
-                </span>
-                {row.deletedGroupId && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        if (row.deletedGroupId) await store?.restoreDeletedGroup(row.deletedGroupId);
-                      })
-                    }
-                  >
-                    Restore
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
       {message && <p className="text-xs text-muted-foreground">{message}</p>}
     </div>
   );

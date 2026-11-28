@@ -45,6 +45,7 @@ export interface OutboxRow extends SyncMutation {
 export interface SyncStore extends LedgerStore {
   listTrashed(entityType?: SyncEntityType): Promise<TrashedRow[]>;
   restoreDeletedGroup(deletedGroupId: string): Promise<void>;
+  restoreTrashedRow(entityType: SyncEntityType, publicId: string): Promise<void>;
   listSyncEvents(unreadOnly?: boolean): Promise<SyncEvent[]>;
   markSyncEventsSeen(ids: string[]): Promise<void>;
   getSyncState(): Promise<SyncState>;

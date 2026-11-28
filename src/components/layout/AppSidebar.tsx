@@ -3,6 +3,7 @@ import {
   MessageCircleIcon,
   PlusIcon,
   SettingsIcon,
+  Trash2Icon,
 } from "lucide-react";
 import Logo from "@/assets/Logo";
 import {
@@ -25,6 +26,7 @@ interface AppSidebarProps {
   onEntities: () => void;
   onNewEntity: () => void;
   onReports: () => void;
+  onTrash: () => void;
   onSettings: () => void;
 }
 
@@ -33,6 +35,7 @@ export default function AppSidebar({
   onEntities,
   onNewEntity,
   onReports,
+  onTrash,
   onSettings,
 }: AppSidebarProps) {
   const { setOpenMobile } = useSidebar();
@@ -90,6 +93,12 @@ export default function AppSidebar({
                 <SidebarMenuButton tooltip="Reports" onClick={() => run(onReports)}>
                   <ChartNoAxesCombinedIcon />
                   <span>Reports</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Trash" onClick={() => run(onTrash)}>
+                  <Trash2Icon />
+                  <span>Trash</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

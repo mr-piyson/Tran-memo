@@ -31,6 +31,7 @@ import { useUIStore } from "@/store/ui";
 
 // Charts are heavy; keep them out of the main bundle until a report is opened.
 const ReportsPage = lazy(() => import("@/features/report/ReportsPage"));
+const TrashPage = lazy(() => import("@/features/trash/TrashPage"));
 const SettingsPage = lazy(() => import("@/features/setting/SettingsPage"));
 
 const errorMessage = (error: unknown) =>
@@ -78,8 +79,9 @@ export default function App() {
   const explicitInvoiceId = params.invoiceId ? Number(params.invoiceId) : null;
   const isDetail = pathname.endsWith("/detail");
   const isReports = pathname === "/reports";
+  const isTrash = pathname === "/trash";
   const isSettings = pathname.startsWith("/settings");
-  const isStandalone = isReports || isSettings;
+  const isStandalone = isReports || isTrash || isSettings;
 
   const error = useUIStore((state) => state.error);
   const setError = useUIStore((state) => state.setError);
@@ -289,6 +291,8 @@ export default function App() {
 
   const standalonePane = isReports ? (
     <ReportsPage />
+  ) : isTrash ? (
+    <TrashPage />
   ) : isSettings ? (
     <SettingsPage />
   ) : null;
@@ -310,6 +314,7 @@ export default function App() {
             onEntities={() => void navigate({ to: "/" })}
             onNewEntity={() => openDialog("newEntity")}
             onReports={() => void navigate({ to: "/reports" })}
+            onTrash={() => void navigate({ to: "/trash" })}
             onSettings={() => void navigate({ to: "/settings" })}
           />
 
