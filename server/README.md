@@ -17,10 +17,11 @@ cp .env.example .env
 bun install
 docker compose up -d postgres
 psql "$DATABASE_URL" -f migrations/001_init.sql
+psql "$DATABASE_URL" -f migrations/002_sessions_never_expire.sql
 bun run dev
 ```
 
-`docker compose up` also mounts `migrations/001_init.sql` into
+`docker compose up` also mounts the whole `migrations/` directory into
 `/docker-entrypoint-initdb.d`, so a fresh volume is initialized automatically.
 
 ## Scripts
@@ -34,6 +35,7 @@ bun run dev
 Passwords are hashed with argon2id (`@node-rs/argon2`). Login tokens are opaque
 random strings; only their SHA-256 hash is stored in `sessions`. The raw token is
 returned once from register/login and must be sent as `Authorization: Bearer <token>`.
+Sessions do not expire; `/auth/logout` deletes the current session.
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |

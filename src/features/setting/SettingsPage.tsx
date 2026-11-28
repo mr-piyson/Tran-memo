@@ -296,7 +296,11 @@ function DataSettings() {
           )}
         </CardContent>
       </Card>
-      {native && <SyncSettings />}
+      {native && (
+        <Card size="sm">
+          <SyncSettings />
+        </Card>
+      )}
     </>
   );
 }

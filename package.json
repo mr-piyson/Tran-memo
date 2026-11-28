@@ -5,7 +5,9 @@
   "description": "A cross-platform money tracker note app built with Tauri 2, React, Tailwind CSS and shadcn/ui (Base UI)",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -n app,server -c cyan,magenta \"bun run dev:app\" \"bun run dev:server\"",
+    "dev:app": "vite",
+    "dev:server": "cd server && bun run dev",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -67,6 +69,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
     "jsdom": "^31.0.1",
     "knip": "^6.47.0",
     "rollup-plugin-visualizer": "^7.1.3",

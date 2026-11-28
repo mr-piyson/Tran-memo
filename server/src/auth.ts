@@ -62,10 +62,9 @@ export async function resolveBearerSession(
 
 async function createSession(userId: string): Promise<string> {
   const token = generateSessionToken();
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
   await sql`
-    INSERT INTO sessions (user_id, token_hash, expires_at)
-    VALUES (${userId}, ${hashSessionToken(token)}, ${expiresAt})
+    INSERT INTO sessions (user_id, token_hash)
+    VALUES (${userId}, ${hashSessionToken(token)})
   `;
   return token;
 }
