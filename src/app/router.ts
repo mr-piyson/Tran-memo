@@ -42,6 +42,11 @@ export const settingsRoute = createRoute({
   path: "/settings",
 });
 
+export const settingsSectionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings/$section",
+});
+
 const routeTree = rootRoute.addChildren([
   entitiesRoute,
   invoicesRoute,
@@ -49,6 +54,7 @@ const routeTree = rootRoute.addChildren([
   entityDetailRoute,
   reportsRoute,
   settingsRoute,
+  settingsSectionRoute,
 ]);
 
 export const router = createRouter({

@@ -77,7 +77,7 @@ export default function App() {
   const explicitInvoiceId = params.invoiceId ? Number(params.invoiceId) : null;
   const isDetail = pathname.endsWith("/detail");
   const isReports = pathname === "/reports";
-  const isSettings = pathname === "/settings";
+  const isSettings = pathname.startsWith("/settings");
   const isStandalone = isReports || isSettings;
 
   const error = useUIStore((state) => state.error);

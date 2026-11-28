@@ -10,6 +10,7 @@ describe("paneKey", () => {
     expect(paneKey("/entities/1/detail")).toBe("detail");
     expect(paneKey("/reports")).toBe("reports");
     expect(paneKey("/settings")).toBe("settings");
+    expect(paneKey("/settings/general")).toBe("settingsSection");
   });
 });
 
@@ -26,5 +27,7 @@ describe("paneDirection", () => {
     expect(paneDirection("invoice", "detail")).toBe(0);
     expect(paneDirection("detail", "invoice")).toBe(0);
     expect(paneDirection("reports", "settings")).toBe(0);
+    expect(paneDirection("settings", "settingsSection")).toBe(1);
+    expect(paneDirection("settingsSection", "settings")).toBe(-1);
   });
 });
