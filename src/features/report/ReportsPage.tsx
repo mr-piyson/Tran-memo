@@ -64,14 +64,24 @@ export default function ReportsPage() {
 
   const total = byCategory.reduce((sum, row) => sum + row.total, 0);
   const lineCount = byCategory.reduce((sum, row) => sum + row.count, 0);
-  const colorById = useMemo(
-    () => new Map(categories.map((category) => [category.id, category.color])),
+  const styleById = useMemo(
+    () =>
+      new Map(
+        categories.map((category) => [
+          category.id,
+          { color: category.color || OTHER_COLOR, emoji: category.emoji || "" },
+        ]),
+      ),
     [categories],
   );
-  const categoryData = byCategory.map((row) => ({
-    ...row,
-    fill: row.categoryId === null ? OTHER_COLOR : (colorById.get(row.categoryId) ?? OTHER_COLOR),
-  }));
+  const categoryData = byCategory.map((row) => {
+    const style = row.categoryId === null ? undefined : styleById.get(row.categoryId);
+    return {
+      ...row,
+      fill: style?.color ?? OTHER_COLOR,
+      emoji: style?.emoji ?? "",
+    };
+  });
   const monthlyData = byMonth.map((row) => ({ ...row, label: formatMonth(row.month) }));
   const entityData = byEntity.slice(0, 8).map((row) => ({ ...row, label: row.name }));
 
@@ -143,7 +153,11 @@ export default function ReportsPage() {
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {categoryData.map((entry) => (
                     <span key={entry.name} className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full" style={{ backgroundColor: entry.fill }} />
+                      {entry.emoji ? (
+                        <span className="text-xs leading-none" aria-hidden="true">{entry.emoji}</span>
+                      ) : (
+                        <span className="size-2 rounded-full" style={{ backgroundColor: entry.fill }} />
+                      )}
                       {entry.name}
                     </span>
                   ))}

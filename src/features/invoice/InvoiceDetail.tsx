@@ -163,7 +163,7 @@ export function InvoiceDetail({
               }
               const line = row.line;
               const category = line.category_id === null ? null : categoryById.get(line.category_id);
-              const tone = category?.color ?? "var(--bar-red)";
+              const tone = category?.color || "var(--bar-red)";
               return (
                 <div className="group flex w-full items-center justify-end gap-2 px-3 py-1">
                   <div
@@ -185,6 +185,11 @@ export function InvoiceDetail({
                         style={{ backgroundColor: tone }}
                         aria-hidden="true"
                       />
+                      {category?.emoji && (
+                        <span className="text-[10px] leading-none" aria-hidden="true">
+                          {category.emoji}
+                        </span>
+                      )}
                       <span className="text-[10px] font-medium text-muted-foreground">
                         {category?.name ?? "Other"}
                       </span>

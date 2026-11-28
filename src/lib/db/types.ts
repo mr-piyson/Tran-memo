@@ -83,7 +83,10 @@ export interface InvoiceLinePage {
 export interface Category {
   id: number;
   name: string;
+  /** Empty means no colour chosen; consumers fall back to a neutral tone. */
   color: string;
+  /** Empty means no emoji chosen. */
+  emoji: string;
   sort_order: number;
   archived: boolean;
   created_at: string;
@@ -93,9 +96,12 @@ export interface Category {
 export interface NewCategory {
   name: string;
   color?: string;
+  emoji?: string;
 }
 
-export type CategoryPatch = Partial<Pick<Category, "name" | "color" | "sort_order" | "archived">>;
+export type CategoryPatch = Partial<
+  Pick<Category, "name" | "color" | "emoji" | "sort_order" | "archived">
+>;
 
 /** Aggregates computed in SQL so the UI never scans raw lines. */
 export interface InvoiceSummary {

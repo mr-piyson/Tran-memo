@@ -113,6 +113,25 @@ describe("categories", () => {
     expect(first(await store.listInvoiceLines(invoice.id)).category_id).toBeNull();
     expect(first(await store.listCategoryTotals()).name).toBe("Other");
   });
+
+  it("treats emoji and colour as optional and editable", async () => {
+    const plain = await store.createCategory({ name: "Meals" });
+    expect(plain.emoji).toBe("");
+    expect(plain.color).toBe("");
+
+    const styled = await store.createCategory({
+      name: "Travel",
+      emoji: "✈️",
+      color: "#ff0000",
+    });
+    expect(styled.emoji).toBe("✈️");
+    expect(styled.color).toBe("#ff0000");
+
+    await store.updateCategory(styled.id, { emoji: "🚗", color: "" });
+    const updated = first((await store.listCategories()).filter((item) => item.id === styled.id));
+    expect(updated.emoji).toBe("🚗");
+    expect(updated.color).toBe("");
+  });
 });
 
 describe("reports", () => {

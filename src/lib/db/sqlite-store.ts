@@ -22,6 +22,7 @@ interface CategoryRow {
   id: number;
   name: string;
   color: string;
+  emoji: string;
   sort_order: number;
   archived: number;
   created_at: string;
@@ -249,22 +250,22 @@ export async function createSqliteStore(db: Database): Promise<LedgerStore> {
 
     listCategories: async () =>
       (await db.select<CategoryRow[]>(
-        `SELECT id, name, color, sort_order, archived, created_at, updated_at
+        `SELECT id, name, color, emoji, sort_order, archived, created_at, updated_at
          FROM categories ORDER BY sort_order ASC, id ASC`,
       )).map(category),
 
-    createCategory: async ({ name, color = "#8b5cf6" }) => {
+    createCategory: async ({ name, color = "", emoji = "" }) => {
       const rows = await db.select<{ next_order: number }[]>(
         "SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_order FROM categories",
       );
       const result = await db.execute(
-        `INSERT INTO categories (name, color, sort_order, archived, created_at, updated_at)
-         VALUES ($1, $2, $3, 0, ${now}, ${now})`,
-        [name, color, rows[0]?.next_order ?? 1],
+        `INSERT INTO categories (name, color, emoji, sort_order, archived, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, 0, ${now}, ${now})`,
+        [name, color, emoji, rows[0]?.next_order ?? 1],
       );
       const row = (
         await db.select<CategoryRow[]>(
-          `SELECT id, name, color, sort_order, archived, created_at, updated_at
+          `SELECT id, name, color, emoji, sort_order, archived, created_at, updated_at
            FROM categories WHERE id = $1`,
           [Number(result.lastInsertId)],
         )
@@ -277,7 +278,7 @@ export async function createSqliteStore(db: Database): Promise<LedgerStore> {
       const values: unknown[] = [];
       const fields = patchFields(
         patch as Record<string, unknown>,
-        ["name", "color", "sort_order", "archived"],
+        ["name", "color", "emoji", "sort_order", "archived"],
         now,
         values,
       );

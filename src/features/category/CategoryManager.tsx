@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { ArchiveIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, PlusIcon, TagIcon, Trash2Icon, XIcon } from "lucide-react";
+import EmojiPicker from "@/components/shared/EmojiPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,11 +12,84 @@ import {
 import { useUIStore } from "@/store/ui";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_COLOR = "#8b5cf6";
+/** Only the native colour input's placeholder value; empty means "no colour". */
+const COLOR_PLACEHOLDER = "#8b5cf6";
+
+function CategoryEmoji({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (emoji: string) => void;
+  label: string;
+}) {
+  return (
+    <EmojiPicker
+      value={value}
+      onChange={onChange}
+      title="Choose category emoji"
+      defaultEmoji=""
+      defaultLabel="No emoji"
+      trigger={(open) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          aria-label={label}
+          title={label}
+          onClick={open}
+          className="shrink-0"
+        >
+          {value ? <span className="text-base leading-none">{value}</span> : <TagIcon />}
+        </Button>
+      )}
+    />
+  );
+}
+
+function CategoryColor({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (color: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex shrink-0 items-center">
+      <input
+        type="color"
+        aria-label={label}
+        title={value ? label : `${label} (optional)`}
+        value={value || COLOR_PLACEHOLDER}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(
+          "size-7 cursor-pointer rounded-full border border-input bg-transparent p-0.5",
+          !value && "opacity-50",
+        )}
+      />
+      {value && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Clear ${label}`}
+          title={`Clear ${label}`}
+          onClick={() => onChange("")}
+        >
+          <XIcon />
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export function CategoryManager() {
   const [name, setName] = useState("");
-  const [color, setColor] = useState(DEFAULT_COLOR);
+  const [emoji, setEmoji] = useState("");
+  const [color, setColor] = useState("");
   const { data: categories = [] } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -28,9 +102,10 @@ export function CategoryManager() {
     const trimmed = name.trim();
     if (!trimmed) return;
     try {
-      await createCategory.mutateAsync({ name: trimmed, color });
+      await createCategory.mutateAsync({ name: trimmed, emoji, color });
       setName("");
-      setColor(DEFAULT_COLOR);
+      setEmoji("");
+      setColor("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -45,26 +120,27 @@ export function CategoryManager() {
     });
   }
 
+  function patch(id: number, fields: { emoji?: string; color?: string }) {
+    updateCategory.mutate({ id, patch: fields });
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground">
-        Categories classify expense lines in invoices. Lines without a category show as “Other”.
+        Categories classify expense lines in invoices. Emoji and colour are optional; lines without a
+        category show as “Other”.
       </p>
 
-      <form onSubmit={(event) => void add(event)} className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label="Category color"
-          value={color}
-          onChange={(event) => setColor(event.target.value)}
-          className="size-9 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
-        />
+      <form onSubmit={(event) => void add(event)} className="flex items-center gap-1.5">
+        <CategoryEmoji value={emoji} onChange={setEmoji} label="Emoji for new category" />
+        <CategoryColor value={color} onChange={setColor} label="Color for new category" />
         <Input
           aria-label="New category name"
           placeholder="e.g. Meetings, Labor charge"
           maxLength={40}
           value={name}
           onChange={(event) => setName(event.target.value)}
+          className="min-w-0 flex-1"
         />
         <Button type="submit" size="icon" aria-label="Add category" disabled={!name.trim() || createCategory.isPending}>
           <PlusIcon />
@@ -81,21 +157,19 @@ export function CategoryManager() {
             <div
               key={category.id}
               className={cn(
-                "flex items-center gap-2 rounded-[9px] border-2 border-surface-sunken bg-card p-1.5",
+                "flex items-center gap-1 rounded-[9px] border-2 border-surface-sunken bg-card p-1.5",
                 category.archived && "opacity-60",
               )}
             >
-              <input
-                type="color"
-                aria-label={`Color for ${category.name}`}
-                value={category.color}
-                onChange={(event) =>
-                  updateCategory.mutate({
-                    id: category.id,
-                    patch: { color: event.target.value },
-                  })
-                }
-                className="size-7 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+              <CategoryEmoji
+                value={category.emoji ?? ""}
+                onChange={(emoji) => patch(category.id, { emoji })}
+                label={`Emoji for ${category.name}`}
+              />
+              <CategoryColor
+                value={category.color ?? ""}
+                onChange={(color) => patch(category.id, { color })}
+                label={`Color for ${category.name}`}
               />
               <Input
                 key={category.id}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EntityAvatar, isDefaultAvatar } from "@/features/entity/EntityAvatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,10 +27,24 @@ interface EmojiPickerProps {
   onChange: (emoji: string) => void;
   /** Replace the default full-width trigger (e.g. an avatar in a summary card). */
   trigger?: (open: () => void) => ReactNode;
+  title?: string;
+  /** Value written by the "no emoji" action; empty for optional categories. */
+  defaultEmoji?: string;
+  defaultLabel?: string;
 }
 
-export default function EmojiPicker({ value, onChange, trigger }: EmojiPickerProps) {
+export default function EmojiPicker({
+  value,
+  onChange,
+  trigger,
+  title = "Choose avatar",
+  defaultEmoji = "💬",
+  defaultLabel = "Use default avatar",
+}: EmojiPickerProps) {
   const [open, setOpen] = useState(false);
+  // Keep the picker instance stable when callers pass an inline callback.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
   // Base UI portals its popup after the open state commits, so a plain ref is
   // still null when the picker effect runs. Track the node via a callback ref
   // and let its state update re-run the effect once the popup has mounted.
@@ -56,7 +70,7 @@ export default function EmojiPicker({ value, onChange, trigger }: EmojiPickerPro
           previewPosition: "none",
           maxFrequentRows: 2,
           onEmojiSelect: (emoji: { native: string }) => {
-            onChange(emoji.native);
+            onChangeRef.current(emoji.native);
             setOpen(false);
           },
         }) as unknown as HTMLElement;
@@ -69,7 +83,7 @@ export default function EmojiPicker({ value, onChange, trigger }: EmojiPickerPro
       cancelled = true;
       picker?.remove();
     };
-  }, [open, host, onChange]);
+  }, [open, host]);
 
   const isDefault = isDefaultAvatar(value);
 
@@ -99,7 +113,7 @@ export default function EmojiPicker({ value, onChange, trigger }: EmojiPickerPro
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
           <DialogHeader className="shrink-0 border-b p-4 pb-3">
-            <DialogTitle>Choose avatar</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
           <div className="shrink-0 border-b p-2">
             <Button
@@ -108,11 +122,11 @@ export default function EmojiPicker({ value, onChange, trigger }: EmojiPickerPro
               size="sm"
               className="w-full justify-start"
               onClick={() => {
-                onChange("💬");
+                onChange(defaultEmoji);
                 setOpen(false);
               }}
             >
-              Use default avatar
+              {defaultLabel}
             </Button>
           </div>
           <div

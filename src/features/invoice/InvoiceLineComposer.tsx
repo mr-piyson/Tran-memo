@@ -35,7 +35,7 @@ export function InvoiceLineComposer({
   const [sending, setSending] = useState(false);
 
   const active = categories.find((item) => String(item.id) === category && !item.archived);
-  const tone = active?.color ?? "var(--bar-red)";
+  const tone = active?.color || "var(--bar-red)";
 
   function clear() {
     setAmount("");
@@ -96,7 +96,14 @@ export function InvoiceLineComposer({
                   .filter((item) => !item.archived)
                   .map((item) => (
                     <SelectItem key={item.id} value={String(item.id)}>
-                      <span className="size-2 rounded-full" style={{ backgroundColor: item.color }} />
+                      {item.emoji ? (
+                        <span className="text-sm leading-none">{item.emoji}</span>
+                      ) : (
+                        <span
+                          className="size-2 rounded-full bg-muted-foreground/60"
+                          style={item.color ? { backgroundColor: item.color } : undefined}
+                        />
+                      )}
                       {item.name}
                     </SelectItem>
                   ))}

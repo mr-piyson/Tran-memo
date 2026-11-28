@@ -174,6 +174,13 @@ pub fn run() {
                   CREATE INDEX IF NOT EXISTS invoice_lines_created_idx ON invoice_lines(created_at);",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 7,
+            description: "category_emoji",
+            // Emoji is optional; existing categories simply have none.
+            sql: "ALTER TABLE categories ADD COLUMN emoji TEXT NOT NULL DEFAULT '';",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

@@ -268,13 +268,14 @@ export function createBrowserStore(): LedgerStore {
         .categories.slice()
         .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
 
-    createCategory: async ({ name, color = "#8b5cf6" }: NewCategory) => {
+    createCategory: async ({ name, color = "", emoji = "" }: NewCategory) => {
       const data = read();
       const stamp = nowIso();
       const category: Category = {
         id: nextId(data.categories),
         name,
         color,
+        emoji,
         sort_order: data.categories.length + 1,
         archived: false,
         created_at: stamp,
