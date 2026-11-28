@@ -91,7 +91,7 @@ function InvoiceForm({
         <DialogDescription>
           {invoice
             ? `Update the label for ${invoice.code}.`
-            : `Adds the next global code (for example IN-00002) to ${entityName}.`}
+            : `Adds the next global invoice code to ${entityName}.`}
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">

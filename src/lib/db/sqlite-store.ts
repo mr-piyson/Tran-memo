@@ -119,7 +119,6 @@ export async function createSqliteStore(db: Database): Promise<LedgerStore> {
         [name, kind, phone, email, emoji, note],
       );
       const id = Number(result.lastInsertId);
-      await insertInvoice(id, null, today());
       const entity = (
         await db.select<Entity[]>(
           `SELECT id, name, kind, phone, email, emoji, note, created_at, updated_at

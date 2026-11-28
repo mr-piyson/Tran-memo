@@ -17,7 +17,7 @@ function first<T>(rows: T[]): T {
 
 async function seedEntity(name = "Ali") {
   const entity = await store.createEntity({ name });
-  const invoice = first(await store.listInvoices(entity.id));
+  const invoice = await store.createInvoice({ entityId: entity.id });
   return { entity, invoice };
 }
 
@@ -39,9 +39,14 @@ function totals(totals: CategoryTotal[]) {
 }
 
 describe("entities and invoices", () => {
-  it("creates a first invoice with the entity", async () => {
-    const { entity, invoice } = await seedEntity();
+  it("does not create an empty invoice with a new entity", async () => {
+    const entity = await store.createEntity({ name: "Ali" });
     expect(entity.name).toBe("Ali");
+    expect(await store.listInvoices(entity.id)).toEqual([]);
+  });
+
+  it("creates the first invoice only when asked", async () => {
+    const { entity, invoice } = await seedEntity();
     expect(invoice.code).toBe("IN-00001");
     expect(invoice.entity_id).toBe(entity.id);
   });

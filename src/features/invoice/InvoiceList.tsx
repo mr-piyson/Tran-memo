@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { DateFormat, Entity, Invoice, InvoiceSummary } from "@/lib/db/store";
 import { formatAmount } from "@/lib/format/money";
-import { formatListDate } from "@/lib/format/date";
+import { formatDate } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
 export function InvoiceList({
@@ -161,8 +161,11 @@ export function InvoiceList({
                           <span className="truncate text-[15px]" title={invoice.label || "Invoice"}>
                             {invoice.label || "Invoice"}
                           </span>
-                          <span className={cn(rowMetaClass, "shrink-0")}>
-                            {formatListDate(invoice.created_at, dateFormat)}
+                          <span
+                            className={cn(rowMetaClass, "shrink-0")}
+                            title={`Created ${invoice.created_at}`}
+                          >
+                            {formatDate(invoice.created_at, dateFormat)}
                           </span>
                         </span>
                         <span className="mt-1 flex items-center justify-between gap-2">

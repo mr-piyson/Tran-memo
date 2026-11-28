@@ -139,7 +139,6 @@ export function createBrowserStore(): LedgerStore {
         updated_at: stamp,
       };
       data.entities.push(entity);
-      insertInvoice(data, entity.id, null, today());
       write(data);
       return entity;
     },
