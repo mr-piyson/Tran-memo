@@ -8,6 +8,7 @@
       "!node_modules",
       "!src-tauri/target",
       "!src-tauri/gen",
+      "!server",
       "!ledger-poc.html",
       "!.releases",
       "!.cargo"

@@ -1,0 +1,44 @@
+# Offline-first sync (Phase 1)
+
+The Tauri build keeps SQLite as the working copy. Every local mutation updates the row, increments its revision/HLC and appends a full snapshot to `outbox`. `syncNow()` pushes those snapshots to the Elysia server, then pulls changes after the last server sequence and applies them locally.
+
+## Data model
+
+Synced tables (`entities`, `invoices`, `invoice_lines`, `categories`) carry:
+
+- `public_id` — UUIDv4, the stable identity across devices (numeric `id` stays local)
+- `updated_at`, `revision`, `hlc`, `device_id` — Last Write Wins metadata
+- `deleted_at`, `deleted_group_id` — tombstones; deleted rows stay forever and can be restored from Trash
+- `server_seq` — the last server change applied to the row
+
+Foreign keys in sync payloads are public IDs (`entityPublicId`, `invoicePublicId`, `categoryPublicId`), never local numeric IDs.
+
+Control tables: `outbox`, `sync_state`, `sync_events`. A remote change is applied immediately and recorded in `sync_events` with `seen_at = NULL` as the unread feed.
+
+## Conflict policy
+
+Last Write Wins using `(hlc, deviceId)`. The HLC is `ISO timestamp|counter|device UUID`; it observes remote stamps so a device that was offline stays behind the newest edit it has seen. There is no conflict UI.
+
+## Compatibility gate
+
+All sync requests send:
+
+```text
+X-Sync-Protocol: tran-ledger-sync
+X-Sync-Api-Version: 1
+X-Client-Schema-Version: 8
+```
+
+`GET /sync/version` is the handshake. A mismatch returns HTTP 426 with `{ "code": "API_VERSION_MISMATCH" }`; the client marks sync as `blocked` and continues working offline.
+
+## Server and auth
+
+The PostgreSQL/Elysia server lives in `server/`. See `server/README.md` for setup. Accounts are per-user; every row and change is scoped by `user_id` from the authenticated session. Session tokens are stored in the OS keychain (Android uses a private app-data file as a fallback).
+
+## WebSocket
+
+`/sync/ws` is initialized with authenticated per-user channels and a publish bus for future notifications. Sync data is not sent over WebSocket in Phase 1; the worker later uses it only as a wake-up signal for a normal HTTP pull.
+
+## UI
+
+Settings → Data has server URL, sign in/sign up, **Sync now**, the unread remote-updates feed, and Trash restore. The browser preview intentionally has no sync support.

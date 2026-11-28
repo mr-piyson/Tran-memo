@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { BackIcon, NextIcon } from "@/components/shared/DirectionalIcons";
 import { CategoryManager } from "@/features/category/CategoryManager";
+import { SyncSettings } from "@/features/setting/SyncSettings";
 import { headerClass, headerSubClass, headerTitleClass } from "@/components/shared/panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -63,7 +64,7 @@ const SECTIONS: SettingsSection[] = [
     title: "Data",
     description: "Where the ledger is stored on this device.",
     icon: DatabaseIcon,
-    summary: "Local storage",
+    summary: "Local storage · Sync · Trash",
   },
 ];
 
@@ -280,19 +281,22 @@ function DataSettings() {
   }
 
   return (
-    <Card size="sm">
-      <CardContent className="flex flex-col gap-3">
-        <p className="text-xs text-muted-foreground">
-          {native
-            ? "Entities, invoices and settings are stored in a local SQLite database on this device."
-            : "Browser preview data is stored in localStorage on this device."}
-        </p>
-        {!native && (
-          <Button variant="destructive" size="sm" className="w-fit" onClick={clearData}>
-            Clear browser preview data
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+    <>
+      <Card size="sm">
+        <CardContent className="flex flex-col gap-3">
+          <p className="text-xs text-muted-foreground">
+            {native
+              ? "Entities, invoices and settings are stored in a local SQLite database on this device."
+              : "Browser preview data is stored in localStorage on this device."}
+          </p>
+          {!native && (
+            <Button variant="destructive" size="sm" className="w-fit" onClick={clearData}>
+              Clear browser preview data
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+      {native && <SyncSettings />}
+    </>
   );
 }

@@ -1,4 +1,86 @@
+#[cfg(target_os = "android")]
+use std::fs;
+#[cfg(target_os = "android")]
+use tauri::Manager;
 use tauri_plugin_sql::{Migration, MigrationKind};
+
+const TOKEN_SERVICE: &str = "tran-ledger-sync";
+const TOKEN_ACCOUNT: &str = "session";
+
+#[cfg(not(target_os = "android"))]
+fn token_entry() -> Result<keyring::Entry, String> {
+    keyring::Entry::new(TOKEN_SERVICE, TOKEN_ACCOUNT).map_err(|error| error.to_string())
+}
+
+#[cfg(target_os = "android")]
+fn token_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map(|dir| dir.join("sync-token"))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn sync_get_token(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let path = token_path(&app)?;
+        if !path.exists() {
+            return Ok(None);
+        }
+        fs::read_to_string(path)
+            .map(Some)
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        match token_entry()?.get_password() {
+            Ok(token) => Ok(Some(token)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+}
+
+#[tauri::command]
+fn sync_set_token(app: tauri::AppHandle, token: String) -> Result<(), String> {
+    if token.trim().is_empty() {
+        return Err("Token cannot be empty".to_string());
+    }
+    #[cfg(target_os = "android")]
+    {
+        fs::write(token_path(&app)?, token.trim()).map_err(|error| error.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        token_entry()?
+            .set_password(token.trim())
+            .map_err(|error| error.to_string())
+    }
+}
+
+#[tauri::command]
+fn sync_delete_token(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let path = token_path(&app)?;
+        if path.exists() {
+            fs::remove_file(path).map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        match token_entry()?.delete_credential() {
+            Ok(()) => Ok(()),
+            Err(keyring::Error::NoEntry) => Ok(()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -181,9 +263,98 @@ pub fn run() {
             sql: "ALTER TABLE categories ADD COLUMN emoji TEXT NOT NULL DEFAULT '';",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "sync_metadata_outbox_and_trash",
+            // Sync metadata is added as nullable/defaulted columns because
+            // SQLite cannot add NOT NULL or UNIQUE columns with ALTER TABLE.
+            // The store backfills public_id / hlc / device_id on first load;
+            // the unique indexes below tolerate the temporary NULLs.
+            sql: "ALTER TABLE entities ADD COLUMN public_id TEXT;
+                   ALTER TABLE entities ADD COLUMN deleted_at TEXT;
+                   ALTER TABLE entities ADD COLUMN deleted_group_id TEXT;
+                   ALTER TABLE entities ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+                   ALTER TABLE entities ADD COLUMN hlc TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE entities ADD COLUMN device_id TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE entities ADD COLUMN server_seq INTEGER;
+                   ALTER TABLE invoices ADD COLUMN public_id TEXT;
+                   ALTER TABLE invoices ADD COLUMN deleted_at TEXT;
+                   ALTER TABLE invoices ADD COLUMN deleted_group_id TEXT;
+                   ALTER TABLE invoices ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+                   ALTER TABLE invoices ADD COLUMN hlc TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE invoices ADD COLUMN device_id TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE invoices ADD COLUMN server_seq INTEGER;
+                   ALTER TABLE categories ADD COLUMN public_id TEXT;
+                   ALTER TABLE categories ADD COLUMN deleted_at TEXT;
+                   ALTER TABLE categories ADD COLUMN deleted_group_id TEXT;
+                   ALTER TABLE categories ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+                   ALTER TABLE categories ADD COLUMN hlc TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE categories ADD COLUMN device_id TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE categories ADD COLUMN server_seq INTEGER;
+                   ALTER TABLE invoice_lines ADD COLUMN public_id TEXT;
+                   ALTER TABLE invoice_lines ADD COLUMN updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+                   ALTER TABLE invoice_lines ADD COLUMN deleted_at TEXT;
+                   ALTER TABLE invoice_lines ADD COLUMN deleted_group_id TEXT;
+                   ALTER TABLE invoice_lines ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+                   ALTER TABLE invoice_lines ADD COLUMN hlc TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE invoice_lines ADD COLUMN device_id TEXT NOT NULL DEFAULT '';
+                   ALTER TABLE invoice_lines ADD COLUMN server_seq INTEGER;
+                   CREATE UNIQUE INDEX IF NOT EXISTS entities_public_id_idx ON entities(public_id);
+                   CREATE UNIQUE INDEX IF NOT EXISTS invoices_public_id_idx ON invoices(public_id);
+                   CREATE UNIQUE INDEX IF NOT EXISTS categories_public_id_idx ON categories(public_id);
+                   CREATE UNIQUE INDEX IF NOT EXISTS invoice_lines_public_id_idx ON invoice_lines(public_id);
+                   CREATE INDEX IF NOT EXISTS entities_deleted_at_idx ON entities(deleted_at);
+                   CREATE INDEX IF NOT EXISTS invoices_deleted_at_idx ON invoices(deleted_at);
+                   CREATE INDEX IF NOT EXISTS categories_deleted_at_idx ON categories(deleted_at);
+                   CREATE INDEX IF NOT EXISTS invoice_lines_deleted_at_idx ON invoice_lines(deleted_at);
+                   CREATE TABLE outbox (
+                       id TEXT PRIMARY KEY,
+                       entity_type TEXT NOT NULL,
+                       record_public_id TEXT NOT NULL,
+                       operation TEXT NOT NULL,
+                       payload TEXT NOT NULL,
+                       hlc TEXT NOT NULL,
+                       device_id TEXT NOT NULL,
+                       created_at TEXT NOT NULL,
+                       attempts INTEGER NOT NULL DEFAULT 0,
+                       last_error TEXT
+                   );
+                   CREATE INDEX IF NOT EXISTS outbox_pending_idx ON outbox(attempts, created_at);
+                   CREATE TABLE sync_state (
+                       id INTEGER PRIMARY KEY CHECK (id = 1),
+                       device_id TEXT NOT NULL,
+                       user_id TEXT,
+                       server_url TEXT NOT NULL DEFAULT '',
+                       last_pull_seq INTEGER NOT NULL DEFAULT 0,
+                       last_push_at TEXT,
+                       last_pull_at TEXT,
+                       status TEXT NOT NULL DEFAULT 'idle',
+                       blocked_reason TEXT,
+                       api_version INTEGER
+                   );
+                   INSERT OR IGNORE INTO sync_state (id, device_id) VALUES (1, lower(hex(randomblob(16))));
+                   CREATE TABLE sync_events (
+                       id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       server_seq INTEGER NOT NULL UNIQUE,
+                       entity_type TEXT NOT NULL,
+                       record_public_id TEXT NOT NULL,
+                       operation TEXT NOT NULL,
+                       summary TEXT NOT NULL,
+                       payload TEXT NOT NULL,
+                       received_at TEXT NOT NULL,
+                       seen_at TEXT
+                   );
+                   CREATE INDEX IF NOT EXISTS sync_events_unread_idx ON sync_events(seen_at);",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            sync_get_token,
+            sync_set_token,
+            sync_delete_token
+        ])
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_contacts::init())
         .plugin(tauri_plugin_share::init())

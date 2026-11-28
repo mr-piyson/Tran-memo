@@ -24,3 +24,6 @@ export function getStore(): Promise<LedgerStore> {
 export { isTauri } from "@/lib/db/shared";
 export { STORAGE_KEY } from "@/lib/db/browser-store";
 export type * from "@/lib/db/types";
+export { isSyncStore } from "@/lib/sync/types";
+export type * from "@/lib/sync/types";
+export type * from "@/lib/sync/protocol";
