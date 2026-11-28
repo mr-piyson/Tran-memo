@@ -6,6 +6,10 @@ dist
 src-tauri/target
 src-tauri/gen
 
+# Generated Tauri Android plugin output
+src-tauri/plugins/*/android/.tauri/
+src-tauri/plugins/*/android/build/
+
 # Local env
 .env
 .env.local

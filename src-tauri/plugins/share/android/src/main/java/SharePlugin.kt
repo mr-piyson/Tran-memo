@@ -59,7 +59,7 @@ class SharePlugin(private val activity: Activity) : Plugin(activity) {
         val uri: Uri =
           FileProvider.getUriForFile(
             activity,
-            "${activity.packageName}.share.fileprovider",
+            "${activity.packageName}.fileprovider",
             file,
           )
         val intent =

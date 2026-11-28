@@ -7,7 +7,7 @@ for future notifications.
 ## Requirements
 
 - Bun 1.x
-- PostgreSQL 16 (a local `docker compose` setup is included)
+- PostgreSQL 16 reachable at `DATABASE_URL`
 
 ## Local setup
 
@@ -15,14 +15,12 @@ for future notifications.
 cd server
 cp .env.example .env
 bun install
-docker compose up -d postgres
 psql "$DATABASE_URL" -f migrations/001_init.sql
 psql "$DATABASE_URL" -f migrations/002_sessions_never_expire.sql
 bun run dev
 ```
 
-`docker compose up` also mounts the whole `migrations/` directory into
-`/docker-entrypoint-initdb.d`, so a fresh volume is initialized automatically.
+Run both migrations once against your existing PostgreSQL database.
 
 ## Scripts
 

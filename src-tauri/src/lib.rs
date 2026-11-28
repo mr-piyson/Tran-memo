@@ -4,7 +4,9 @@ use std::fs;
 use tauri::Manager;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
+#[cfg(not(target_os = "android"))]
 const TOKEN_SERVICE: &str = "tran-ledger-sync";
+#[cfg(not(target_os = "android"))]
 const TOKEN_ACCOUNT: &str = "session";
 
 #[cfg(not(target_os = "android"))]
