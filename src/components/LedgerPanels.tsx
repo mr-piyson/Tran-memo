@@ -15,6 +15,7 @@ import {
   ReceiptTextIcon,
   SearchIcon,
   SendIcon,
+  Settings,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -222,8 +223,8 @@ export function DealersPanel({
           <div className={headerTitleClass}>Ledger</div>
           <div className={headerSubClass}>Dealers</div>
         </div>
-        <Button size="icon" variant="ghost" aria-label="New dealer" onClick={onNewDealer}>
-          <span className="text-xl leading-none">+</span>
+        <Button size="icon" variant="ghost" aria-label="New dealer">
+          <span className="text-xl leading-none"><Settings/></span>
         </Button>
       </div>
 
