@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   EllipsisVerticalIcon,
   PencilIcon,
@@ -20,6 +20,13 @@ import {
 } from "@/components/shared/panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuList,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +55,7 @@ import type {
 import { formatDate, formatTime } from "@/lib/format/date";
 import { csvAmount, formatAmount, parseAmount } from "@/lib/format/money";
 import { cn } from "@/lib/utils";
+import { useUIStore } from "@/store/ui";
 
 interface LineSection {
   key: string;
@@ -76,6 +84,14 @@ export interface LineUpdate {
   description: string;
   amountMinor: number;
   categoryId: number | null;
+}
+
+interface LineAction {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  destructive?: boolean;
+  onClick: () => void;
 }
 
 /** Matches the exit animation on a deleted row. */
@@ -176,6 +192,7 @@ export function InvoiceDetail({
   const focusEditor = useCallback((node: HTMLTextAreaElement | null) => {
     node?.focus();
   }, []);
+  const requestConfirm = useUIStore((state) => state.requestConfirm);
 
   // A new line can land in any section, so reveal that section instead of the
   // bottom of the list, and give the new row a brief entrance highlight.
@@ -239,7 +256,41 @@ export function InvoiceDetail({
     }
   }
 
-  // The same animated menu is reachable from the normal row and from edit mode.
+  function requestDeleteLine(line: InvoiceLine) {
+    requestConfirm({
+      title: "Delete this line?",
+      description: `“${line.description || "This line"}” moves to Trash and can be restored there.`,
+      confirmLabel: "Delete line",
+      onConfirm: () => removeLine(line.id),
+    });
+  }
+
+  // The ellipsis button and right-click/long-press share the same actions.
+  function lineActions(line: InvoiceLine, editing: boolean): LineAction[] {
+    return [
+      editing
+        ? {
+            key: "cancel",
+            label: "Cancel edit",
+            icon: <XIcon />,
+            onClick: () => setDraft(null),
+          }
+        : {
+            key: "edit",
+            label: "Edit line",
+            icon: <PencilIcon />,
+            onClick: () => beginEdit(line),
+          },
+      {
+        key: "delete",
+        label: "Delete line",
+        icon: <Trash2Icon />,
+        destructive: true,
+        onClick: () => requestDeleteLine(line),
+      },
+    ];
+  }
+
   function actionsMenu(line: InvoiceLine, editing: boolean) {
     return (
       <DropdownMenu>
@@ -257,21 +308,16 @@ export function InvoiceDetail({
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuList>
-            {editing ? (
-              <DropdownMenuItem onClick={() => setDraft(null)}>
-                <XIcon />
-                Cancel edit
+            {lineActions(line, editing).map((action) => (
+              <DropdownMenuItem
+                key={action.key}
+                variant={action.destructive ? "destructive" : "default"}
+                onClick={action.onClick}
+              >
+                {action.icon}
+                {action.label}
               </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => beginEdit(line)}>
-                <PencilIcon />
-                Edit line
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onClick={() => void removeLine(line.id)}>
-              <Trash2Icon />
-              Delete line
-            </DropdownMenuItem>
+            ))}
           </DropdownMenuList>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -483,32 +529,48 @@ export function InvoiceDetail({
               const isNew = jump?.lineId === line.id;
               return (
                 <div className="w-full px-3 py-1">
-                  <div
-                    className={cn(
-                      "w-full rounded-[10px] border-2 border-surface-sunken bg-card px-3 py-2",
-                      isNew && "animate-in fade-in-0 slide-in-from-bottom-2 duration-200",
-                      isRemoving &&
-                        "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-end-2 duration-150",
-                    )}
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="shrink-0 text-sm font-medium tabular-nums text-danger">
-                        −{formatAmount(line.amount_minor)}
-                      </span>
-                      <span
-                        className="min-w-0 truncate text-xs text-text-soft"
-                        title={line.description}
-                      >
-                        {line.description}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <span className="text-[9px] text-muted-foreground">
-                        {formatDate(line.created_at, dateFormat)} · {formatTime(line.created_at)}
-                      </span>
-                      {actionsMenu(line, false)}
-                    </div>
-                  </div>
+                  <ContextMenu>
+                    <ContextMenuTrigger
+                      className={cn(
+                        "w-full rounded-[10px] border-2 border-surface-sunken bg-card px-3 py-2",
+                        isNew && "animate-in fade-in-0 slide-in-from-bottom-2 duration-200",
+                        isRemoving &&
+                          "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-end-2 duration-150",
+                      )}
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="shrink-0 text-sm font-medium tabular-nums text-danger">
+                          {formatAmount(line.amount_minor)}
+                        </span>
+                        <span
+                          className="min-w-0 truncate text-xs text-text-soft"
+                          title={line.description}
+                        >
+                          {line.description}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <span className="text-[9px] text-muted-foreground">
+                          {formatDate(line.created_at, dateFormat)} · {formatTime(line.created_at)}
+                        </span>
+                        {actionsMenu(line, false)}
+                      </div>
+                    </ContextMenuTrigger>
+                    <ContextMenuContent>
+                      <ContextMenuList>
+                        {lineActions(line, false).map((action) => (
+                          <ContextMenuItem
+                            key={action.key}
+                            variant={action.destructive ? "destructive" : "default"}
+                            onClick={action.onClick}
+                          >
+                            {action.icon}
+                            {action.label}
+                          </ContextMenuItem>
+                        ))}
+                      </ContextMenuList>
+                    </ContextMenuContent>
+                  </ContextMenu>
                 </div>
               );
             }}
