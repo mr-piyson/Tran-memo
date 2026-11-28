@@ -8,6 +8,8 @@
     "opener:default",
     "sql:default",
     "sql:allow-execute",
-    "contacts:allow-load-native-contacts"
+    "contacts:allow-load-native-contacts",
+    "share:allow-share-text",
+    "share:allow-share-pdf"
   ]
 }

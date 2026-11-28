@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-share-pdf"
+description = "Enables the share_pdf command without any pre-configured scope."
+commands.allow = ["share_pdf"]
+
+[[permission]]
+identifier = "deny-share-pdf"
+description = "Denies the share_pdf command without any pre-configured scope."
+commands.deny = ["share_pdf"]

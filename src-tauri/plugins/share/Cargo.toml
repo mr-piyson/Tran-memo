@@ -1,0 +1,18 @@
+[package]
+name = "tauri-plugin-share"
+version = "0.1.0"
+description = "Share text with the mobile native share sheet"
+edition = "2024"
+links = "tauri-plugin-share"
+build = "build.rs"
+
+[lib]
+name = "tauri_plugin_share"
+
+[dependencies]
+tauri = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

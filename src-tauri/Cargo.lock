@@ -4488,6 +4488,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-share"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-sql"
 version = "2.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4936,6 +4946,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-contacts",
  "tauri-plugin-opener",
+ "tauri-plugin-share",
  "tauri-plugin-sql",
 ]
 

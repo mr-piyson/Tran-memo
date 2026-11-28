@@ -257,6 +257,7 @@ export default function App() {
             : { to: "/entities/$entityId", params: { entityId: String(entityId) } },
         )
       }
+      onEditInvoice={() => openDialog("editInvoice", selectedInvoiceId)}
       onDeleteInvoice={() => requestDeleteInvoice()}
       onAddLine={async (input) => {
         if (selectedInvoiceId === null) return;

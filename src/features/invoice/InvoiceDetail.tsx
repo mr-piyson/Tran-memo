@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EllipsisVerticalIcon, PencilIcon, ReceiptTextIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  EllipsisVerticalIcon,
+  PencilIcon,
+  ReceiptTextIcon,
+  Share2Icon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { BackIcon } from "@/components/shared/DirectionalIcons";
 import { AvatarForEntity } from "@/features/entity/EntityAvatar";
 import { InvoiceLineComposer, type NewLineInput } from "@/features/invoice/InvoiceLineComposer";
+import { ShareInvoiceDialog } from "@/features/invoice/ShareInvoiceDialog";
 import ListGrid from "@/components/shared/ListGrid";
 import {
   EmptyPanel,
@@ -17,6 +25,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuList,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -85,6 +94,7 @@ export function InvoiceDetail({
   hasNextPage,
   onLoadOlder,
   onBack,
+  onEditInvoice,
   onDeleteInvoice,
   onAddLine,
   onUpdateLine,
@@ -102,6 +112,7 @@ export function InvoiceDetail({
   hasNextPage: boolean;
   onLoadOlder: () => void;
   onBack: () => void;
+  onEditInvoice: () => void;
   onDeleteInvoice: () => void;
   onAddLine: (input: NewLineInput) => Promise<void>;
   onUpdateLine: (input: LineUpdate) => Promise<void>;
@@ -159,6 +170,7 @@ export function InvoiceDetail({
   const [editError, setEditError] = useState("");
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<number | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [jump, setJump] = useState<{ key: string; lineId: number; stamp: number } | null>(null);
   const previousCount = useRef(lines.length);
   const focusEditor = useCallback((node: HTMLTextAreaElement | null) => {
@@ -295,15 +307,37 @@ export function InvoiceDetail({
           </div>
         </div>
         {invoice && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Delete invoice"
-            title="Delete invoice"
-            onClick={onDeleteInvoice}
-          >
-            <Trash2Icon className="text-danger" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Invoice actions"
+                  title="Invoice actions"
+                />
+              }
+            >
+              <EllipsisVerticalIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuList>
+                <DropdownMenuItem onClick={onEditInvoice}>
+                  <PencilIcon />
+                  Edit invoice
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShareOpen(true)}>
+                  <Share2Icon />
+                  Share invoice
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={onDeleteInvoice}>
+                  <Trash2Icon />
+                  Delete invoice
+                </DropdownMenuItem>
+              </DropdownMenuList>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
 
@@ -483,6 +517,15 @@ export function InvoiceDetail({
       )}
 
       {invoice && <InvoiceLineComposer categories={categories} onAdd={onAddLine} />}
+
+      <ShareInvoiceDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        entity={entity}
+        invoice={invoice}
+        categories={categories}
+        dateFormat={dateFormat}
+      />
     </section>
   );
 }
