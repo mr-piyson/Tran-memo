@@ -28,7 +28,7 @@ function download(blob: Blob, fileName: string) {
 /** Prefer the mobile share sheet; fall back to Web Share, then clipboard. */
 export async function shareText(title: string, text: string): Promise<ShareResult> {
   if (isNativeMobile()) {
-    await invoke("plugin:share|share_text", { title, text });
+    await invoke("plugin:share|share_text", { args: { title, text } });
     return "native";
   }
 
@@ -58,9 +58,11 @@ export async function sharePdf(
 ): Promise<ShareResult> {
   if (isNativeMobile()) {
     await invoke("plugin:share|share_pdf", {
-      title,
-      fileName,
-      bytes: Array.from(bytes),
+      args: {
+        title,
+        fileName,
+        bytes: Array.from(bytes),
+      },
     });
     return "native";
   }
