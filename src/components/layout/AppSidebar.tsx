@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 
 interface AppSidebarProps {
+  layoutDirection: "ltr" | "rtl";
   onEntities: () => void;
   onNewEntity: () => void;
   onReports: () => void;
@@ -28,6 +29,7 @@ interface AppSidebarProps {
 }
 
 export default function AppSidebar({
+  layoutDirection,
   onEntities,
   onNewEntity,
   onReports,
@@ -42,8 +44,10 @@ export default function AppSidebar({
 
   return (
     // The sidebar is position:fixed, so it escapes the app shell's safe-area
-    // padding. Re-apply it here (left/top/bottom are the relevant edges).
+    // padding. Re-apply it here (leading/top/bottom are the relevant edges).
     <Sidebar
+      dir={layoutDirection}
+      side={layoutDirection === "rtl" ? "right" : "left"}
       collapsible="icon"
       className="pt-[var(--safe-area-inset-top)] pb-[var(--safe-area-inset-bottom)] ps-[var(--safe-area-inset-left)]"
     >

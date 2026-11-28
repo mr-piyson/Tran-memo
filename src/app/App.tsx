@@ -104,6 +104,7 @@ export default function App() {
   const selectedEntity = entities.find((entity) => entity.id === entityId) ?? null;
   const selectedInvoice = invoices.find((invoice) => invoice.id === selectedInvoiceId) ?? null;
   const dateFormat = settingsQuery.data?.dateFormat ?? "DD/MM/YYYY";
+  const layoutDirection = settingsQuery.data?.direction ?? "ltr";
 
   const entityTotal = useMemo(
     () =>
@@ -120,8 +121,8 @@ export default function App() {
   // One place applies the persisted direction to the document root; all panes
   // then inherit it and use logical spacing utilities.
   useEffect(() => {
-    document.documentElement.dir = settingsQuery.data?.direction ?? "ltr";
-  }, [settingsQuery.data?.direction]);
+    document.documentElement.dir = layoutDirection;
+  }, [layoutDirection]);
 
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -320,6 +321,7 @@ export default function App() {
           }}
         >
           <AppSidebar
+            layoutDirection={layoutDirection}
             onEntities={() => void navigate({ to: "/" })}
             onNewEntity={() => openDialog("newEntity")}
             onReports={() => void navigate({ to: "/reports" })}
@@ -332,6 +334,7 @@ export default function App() {
                 <PaneTransition
                   paneKey={mobilePane}
                   direction={direction}
+                  layoutDirection={layoutDirection}
                   canGoBack={mobilePane !== "entities"}
                   onBack={() => void router.history.back()}
                 >

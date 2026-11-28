@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
-import { ArrowLeftIcon, ReceiptTextIcon, Trash2Icon } from "lucide-react";
+import { ReceiptTextIcon, Trash2Icon } from "lucide-react";
+import { BackIcon } from "@/components/shared/DirectionalIcons";
 import { AvatarForEntity } from "@/features/entity/EntityAvatar";
 import { InvoiceLineComposer, type NewLineInput } from "@/features/invoice/InvoiceLineComposer";
 import ListGrid from "@/components/shared/ListGrid";
@@ -97,7 +98,7 @@ export function InvoiceDetail({
     >
       <div className={headerClass}>
         <Button variant="ghost" size="icon" aria-label="Back to invoices" onClick={onBack}>
-          <ArrowLeftIcon />
+          <BackIcon />
         </Button>
         {entity && <AvatarForEntity entity={entity} />}
         <div className="min-w-0 flex-1">

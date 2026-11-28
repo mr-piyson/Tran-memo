@@ -8,18 +8,20 @@ export default function PaneTransition({
   paneKey,
   direction,
   canGoBack,
+  layoutDirection,
   onBack,
   children,
 }: {
   paneKey: string;
   direction: PaneDirection;
   canGoBack: boolean;
+  layoutDirection: "ltr" | "rtl";
   onBack: () => void;
   children: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
   // Push/pop and swipe-back follow the reading direction set in Settings.
-  const sign = typeof document !== "undefined" && document.documentElement.dir === "rtl" ? -1 : 1;
+  const sign = layoutDirection === "rtl" ? -1 : 1;
   const slide = (percent: number) => (reduceMotion ? 0 : `${percent * sign}%`);
 
   const variants: Variants = {

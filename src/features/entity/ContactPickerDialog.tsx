@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
-  ArrowLeftIcon,
   FileUpIcon,
   LoaderCircleIcon,
   SearchIcon,
   TriangleAlertIcon,
   UsersIcon,
 } from "lucide-react";
+import { BackIcon } from "@/components/shared/DirectionalIcons";
 import { EntityAvatar } from "@/features/entity/EntityAvatar";
 import ListGrid from "@/components/shared/ListGrid";
 import { Button } from "@/components/ui/button";
@@ -97,7 +97,7 @@ export default function ContactPickerDialog({
       <DialogContent showCloseButton={false} className={pickerDialogClass}>
         <div className="flex h-[52px] flex-none items-center gap-2 border-b px-2.5">
           <Button variant="ghost" size="icon-sm" aria-label="Back to entity" onClick={() => onOpenChange(false)}>
-            <ArrowLeftIcon />
+            <BackIcon />
           </Button>
           <div className="min-w-0 flex-1">
             <DialogTitle className="truncate text-base font-bold">Contacts</DialogTitle>

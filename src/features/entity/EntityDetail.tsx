@@ -1,4 +1,5 @@
-import { ArrowLeftIcon, DownloadIcon, InfoIcon, PencilIcon, ReceiptTextIcon, Trash2Icon } from "lucide-react";
+import { DownloadIcon, InfoIcon, PencilIcon, ReceiptTextIcon, Trash2Icon } from "lucide-react";
+import { BackIcon } from "@/components/shared/DirectionalIcons";
 import { EntityAvatar } from "@/features/entity/EntityAvatar";
 import { EntityStats } from "@/features/report/EntityStats";
 import {
@@ -67,7 +68,7 @@ export function EntityDetail({
     >
       <div className={headerClass}>
         <Button variant="ghost" size="icon" aria-label="Back" onClick={onClose}>
-          <ArrowLeftIcon />
+          <BackIcon />
         </Button>
         <div className="min-w-0 flex-1">
           <div className={cn(headerTitleClass, "truncate")}>Entity detail</div>

@@ -1,11 +1,11 @@
 import { useMemo, type CSSProperties } from "react";
 import {
-  ArrowLeftIcon,
   EllipsisVerticalIcon,
   InfoIcon,
   PencilIcon,
   Trash2Icon,
 } from "lucide-react";
+import { BackIcon } from "@/components/shared/DirectionalIcons";
 import { AvatarForEntity } from "@/features/entity/EntityAvatar";
 import ListGrid from "@/components/shared/ListGrid";
 import {
@@ -86,7 +86,7 @@ export function InvoiceList({
     >
       <div className={headerClass}>
         <Button variant="ghost" size="icon" aria-label="Back to entities" onClick={onBack}>
-          <ArrowLeftIcon />
+          <BackIcon />
         </Button>
         {entity && <AvatarForEntity entity={entity} />}
         <div className="min-w-0 flex-1">

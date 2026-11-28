@@ -1,13 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeftIcon,
   MailIcon,
   PhoneIcon,
   TagIcon,
   UserRoundIcon,
   UsersIcon,
 } from "lucide-react";
+import { BackIcon } from "@/components/shared/DirectionalIcons";
 import ContactPickerDialog from "@/features/entity/ContactPickerDialog";
 import { EntityAvatar } from "@/features/entity/EntityAvatar";
 import EmojiPicker from "@/components/shared/EmojiPicker";
@@ -128,7 +128,7 @@ function EntityForm({ entity, onDone }: { entity: Entity | null; onDone: () => v
       <DialogContent showCloseButton={false} className={fullScreenDialogClass}>
         <div className="flex h-[52px] flex-none items-center gap-2 border-b px-2.5">
           <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={onDone}>
-            <ArrowLeftIcon />
+            <BackIcon />
           </Button>
           <div className="min-w-0 flex-1">
             <DialogTitle className="truncate text-base font-bold">

@@ -14,7 +14,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowLeftIcon, ChartNoAxesCombinedIcon } from "lucide-react";
+import { ChartNoAxesCombinedIcon } from "lucide-react";
+import { BackIcon } from "@/components/shared/DirectionalIcons";
 import { EmptyPanel, headerClass, headerSubClass, headerTitleClass } from "@/components/shared/panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,7 +79,7 @@ export default function ReportsPage() {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       <div className={headerClass}>
         <Button variant="ghost" size="icon" aria-label="Back" onClick={() => void navigate({ to: "/" })}>
-          <ArrowLeftIcon />
+          <BackIcon />
         </Button>
         <div className="min-w-0 flex-1">
           <div className={headerTitleClass}>Reports</div>

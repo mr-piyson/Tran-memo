@@ -1,14 +1,13 @@
 import { useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeftIcon,
-  ChevronRightIcon,
   CoinsIcon,
   DatabaseIcon,
   Settings2Icon,
   TagsIcon,
   type LucideIcon,
 } from "lucide-react";
+import { BackIcon, NextIcon } from "@/components/shared/DirectionalIcons";
 import { CategoryManager } from "@/features/category/CategoryManager";
 import { headerClass, headerSubClass, headerTitleClass } from "@/components/shared/panel";
 import { Button } from "@/components/ui/button";
@@ -84,7 +83,7 @@ function SettingsHome() {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       <div className={headerClass}>
         <Button variant="ghost" size="icon" aria-label="Back" onClick={() => void navigate({ to: "/" })}>
-          <ArrowLeftIcon />
+          <BackIcon />
         </Button>
         <div className="min-w-0 flex-1">
           <div className={headerTitleClass}>Settings</div>
@@ -123,7 +122,7 @@ function SettingsHome() {
                         : item.summary}
                   </span>
                 </span>
-                <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                <NextIcon className="size-4 shrink-0 text-muted-foreground" />
               </button>
             ))}
           </div>
@@ -134,14 +133,19 @@ function SettingsHome() {
 }
 
 function SettingsDetail({ section }: { section: SettingsSection }) {
+  const navigate = useNavigate();
   const router = useRouter();
-  const back = () => router.history.back();
+  const back = () => {
+    // A deep link can open a panel with no history to pop; still go back.
+    if (router.history.canGoBack()) router.history.back();
+    else void navigate({ to: "/settings" });
+  };
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       <div className={headerClass}>
         <Button variant="ghost" size="icon" aria-label="Back to settings" onClick={back}>
-          <ArrowLeftIcon />
+          <BackIcon />
         </Button>
         <div className="min-w-0 flex-1">
           <div className={headerTitleClass}>{section.title}</div>
