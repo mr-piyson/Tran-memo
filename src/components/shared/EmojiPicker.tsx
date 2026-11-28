@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { DealerAvatar, isDefaultAvatar } from "@/components/LedgerPanels";
+import { EntityAvatar, isDefaultAvatar } from "@/features/entity/EntityAvatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -84,7 +84,7 @@ export default function EmojiPicker({ value, onChange, trigger }: EmojiPickerPro
           className="h-auto w-full justify-start gap-3 p-2.5"
           onClick={() => setOpen(true)}
         >
-          <DealerAvatar emoji={value} size="md" />
+          <EntityAvatar emoji={value} size="md" />
           <span className="flex min-w-0 flex-col items-start">
             <span className="text-sm font-medium">
               {isDefault ? "Default avatar" : "Emoji avatar"}

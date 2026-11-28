@@ -1,35 +1,36 @@
-import { useEffect, useMemo, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router";
-import AppSidebar from "@/components/AppSidebar";
-import PaneTransition from "@/components/PaneTransition";
-import ConfirmDialog from "@/components/dialogs/ConfirmDialog";
-import DealerDialog from "@/components/dialogs/DealerDialog";
-import NoteDialog from "@/components/dialogs/NoteDialog";
-import SettingsDialog from "@/components/dialogs/SettingsDialog";
-import {
-  DealerDetailPanel,
-  DealersPanel,
-  LedgerNotesPanel,
-  LedgerThread,
-} from "@/components/LedgerPanels";
+import AppSidebar from "@/components/layout/AppSidebar";
+import PaneTransition from "@/components/layout/PaneTransition";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useIsMobile } from "@/hooks/use-mobile";
+import EntityDialog from "@/features/entity/EntityDialog";
+import InvoiceDialog from "@/features/invoice/InvoiceDialog";
+import { EntityDetail } from "@/features/entity/EntityDetail";
+import { EntityList } from "@/features/entity/EntityList";
+import { InvoiceDetail } from "@/features/invoice/InvoiceDetail";
+import { InvoiceList } from "@/features/invoice/InvoiceList";
 import {
-  useAddEntry,
-  useDealers,
-  useDeleteDealer,
-  useDeleteLedgerNote,
-  useLedgerNotes,
-  useRemoveEntry,
-  useSummaries,
-  useThreadEntries,
-} from "@/hooks/use-ledger";
-import { isTauri, type Dealer, type EntryKind, type LedgerNote } from "@/lib/entries";
+  useAddInvoiceLine,
+  useDeleteInvoice,
+  useInvoiceLines,
+  useInvoiceSummaries,
+  useInvoices,
+  useRemoveInvoiceLine,
+} from "@/hooks/use-invoices";
+import { useDeleteEntity, useEntities } from "@/hooks/use-entities";
+import { useCategories } from "@/hooks/use-categories";
+import { useSettings } from "@/hooks/use-settings";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { isTauri, type Entity, type Invoice } from "@/lib/db/store";
 import { paneDirection, paneKey, type PaneKey } from "@/lib/motion";
 import { useUIStore } from "@/store/ui";
+
+// Charts are heavy; keep them out of the main bundle until a report is opened.
+const ReportsPage = lazy(() => import("@/features/report/ReportsPage"));
+const SettingsPage = lazy(() => import("@/features/setting/SettingsPage"));
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -63,98 +64,111 @@ function useAndroidBack(pathname: string) {
   }, [router, pathname]);
 }
 
+function LoadingPane() {
+  return <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-muted-foreground">Loading…</div>;
+}
+
 export default function App() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const params = useParams({ strict: false }) as { dealerId?: string; noteId?: string };
-  const queryClient = useQueryClient();
+  const params = useParams({ strict: false }) as { entityId?: string; invoiceId?: string };
 
-  const dealerId = params.dealerId ? Number(params.dealerId) : null;
-  const explicitNoteId = params.noteId ? Number(params.noteId) : null;
+  const entityId = params.entityId ? Number(params.entityId) : null;
+  const explicitInvoiceId = params.invoiceId ? Number(params.invoiceId) : null;
   const isDetail = pathname.endsWith("/detail");
+  const isReports = pathname === "/reports";
+  const isSettings = pathname === "/settings";
+  const isStandalone = isReports || isSettings;
 
-  const currency = useUIStore((state) => state.currency);
   const error = useUIStore((state) => state.error);
   const setError = useUIStore((state) => state.setError);
   const openDialog = useUIStore((state) => state.openDialog);
   const requestConfirm = useUIStore((state) => state.requestConfirm);
   const rememberSelection = useUIStore((state) => state.rememberSelection);
 
-  const dealersQuery = useDealers();
-  const summariesQuery = useSummaries();
-  const notesQuery = useLedgerNotes(dealerId);
-  const threadQuery = useThreadEntries(
-    dealerId === null ? null : (explicitNoteId ?? notesQuery.data?.[0]?.id ?? null),
+  const entitiesQuery = useEntities();
+  const summariesQuery = useInvoiceSummaries();
+  const invoicesQuery = useInvoices(entityId);
+  const categoriesQuery = useCategories();
+  const settingsQuery = useSettings();
+
+  const selectedInvoiceId =
+    entityId === null
+      ? null
+      : (explicitInvoiceId ?? invoicesQuery.data?.[0]?.id ?? null);
+  const linesQuery = useInvoiceLines(isDetail || isStandalone ? null : selectedInvoiceId);
+
+  const entities = entitiesQuery.data ?? [];
+  const invoices = entityId === null ? [] : (invoicesQuery.data ?? []);
+  const summaries = summariesQuery.data ?? [];
+  const selectedEntity = entities.find((entity) => entity.id === entityId) ?? null;
+  const selectedInvoice = invoices.find((invoice) => invoice.id === selectedInvoiceId) ?? null;
+  const dateFormat = settingsQuery.data?.dateFormat ?? "DD/MM/YYYY";
+
+  const entityTotal = useMemo(
+    () =>
+      summaries
+        .filter((summary) => summary.entityId === entityId)
+        .reduce((sum, summary) => sum + summary.expense, 0),
+    [summaries, entityId],
   );
+  const invoiceTotal = summaries.find((summary) => summary.invoiceId === selectedInvoiceId)?.expense ?? 0;
 
-  const dealers = dealersQuery.data ?? [];
-  const notes = dealerId === null ? [] : (notesQuery.data ?? []);
-  const noteSummaries = summariesQuery.data ?? [];
-  const selectedDealer = dealers.find((dealer) => dealer.id === dealerId) ?? null;
-  const selectedNoteId = explicitNoteId ?? notes[0]?.id ?? null;
-  const selectedNote = notes.find((note) => note.id === selectedNoteId) ?? null;
-
-  const dealerSummaries = useMemo(
-    () => noteSummaries.filter((summary) => summary.dealerId === dealerId),
-    [noteSummaries, dealerId],
-  );
-  const notesTotal = dealerSummaries.reduce((sum, summary) => sum + summary.income - summary.expense, 0);
-  const noteSummary = noteSummaries.find((summary) => summary.ledgerNoteId === selectedNoteId);
-  const threadTotals = {
-    income: noteSummary?.income ?? 0,
-    expense: noteSummary?.expense ?? 0,
-    balance: (noteSummary?.income ?? 0) - (noteSummary?.expense ?? 0),
-  };
-
-  const mobilePane = isDetail
-    ? "detail"
-    : explicitNoteId !== null
-      ? "thread"
-      : dealerId !== null
-        ? "notes"
-        : "dealers";
-
+  const mobilePane = paneKey(pathname);
   useAndroidBack(pathname);
+
+  // One place applies the persisted direction to the document root; all panes
+  // then inherit it and use logical spacing utilities.
+  useEffect(() => {
+    document.documentElement.dir = settingsQuery.data?.direction ?? "ltr";
+  }, [settingsQuery.data?.direction]);
 
   const router = useRouter();
   const isMobile = useIsMobile();
-  const key = paneKey(pathname);
   const previousPane = useRef<PaneKey | null>(null);
-  const direction = paneDirection(previousPane.current, key);
+  const direction = paneDirection(previousPane.current, mobilePane);
   useEffect(() => {
-    previousPane.current = key;
-  }, [key]);
+    previousPane.current = mobilePane;
+  }, [mobilePane]);
 
-  // Restore the last opened dealer once the list is available.
+  // Restore the last opened entity once the list is available.
   const restored = useRef(false);
   useEffect(() => {
-    if (restored.current || !dealersQuery.data) return;
+    if (restored.current || !entitiesQuery.data) return;
     restored.current = true;
     const last = useUIStore.getState().lastSelection;
-    if (dealerId === null && last && dealersQuery.data.some((dealer) => dealer.id === last.dealerId)) {
-      void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(last.dealerId) }, replace: true });
+    if (
+      entityId === null &&
+      last &&
+      entitiesQuery.data.some((entity) => entity.id === last.entityId)
+    ) {
+      void navigate({
+        to: "/entities/$entityId",
+        params: { entityId: String(last.entityId) },
+        replace: true,
+      });
     }
-  }, [dealersQuery.data, dealerId, navigate]);
+  }, [entitiesQuery.data, entityId, navigate]);
 
   useEffect(() => {
-    if (dealerId !== null) rememberSelection({ dealerId, noteId: selectedNoteId });
-  }, [dealerId, selectedNoteId, rememberSelection]);
+    if (entityId !== null) rememberSelection({ entityId, invoiceId: selectedInvoiceId });
+  }, [entityId, selectedInvoiceId, rememberSelection]);
 
-  const deleteDealerMutation = useDeleteDealer();
-  const deleteNoteMutation = useDeleteLedgerNote(dealerId ?? -1, selectedNoteId ?? -1);
-  const addEntryMutation = useAddEntry(selectedNoteId ?? -1);
-  const removeEntryMutation = useRemoveEntry(selectedNoteId ?? -1);
+  const deleteEntityMutation = useDeleteEntity();
+  const deleteInvoiceMutation = useDeleteInvoice(selectedInvoiceId ?? -1);
+  const addLineMutation = useAddInvoiceLine(selectedInvoiceId ?? -1);
+  const removeLineMutation = useRemoveInvoiceLine(selectedInvoiceId ?? -1);
 
-  function requestDeleteDealer(target?: Dealer) {
-    const dealer = target ?? selectedDealer;
-    if (!dealer) return;
+  function requestDeleteEntity(target?: Entity) {
+    const entity = target ?? selectedEntity;
+    if (!entity) return;
     requestConfirm({
-      title: `Delete ${dealer.name}?`,
-      description: "All ledger notes and transactions for this dealer will be removed.",
+      title: `Delete ${entity.name}?`,
+      description: "All invoices and lines for this entity will be removed.",
       onConfirm: async () => {
         try {
-          await deleteDealerMutation.mutateAsync(dealer.id);
-          if (dealerId === dealer.id) void navigate({ to: "/" });
+          await deleteEntityMutation.mutateAsync(entity.id);
+          if (entityId === entity.id) void navigate({ to: "/" });
         } catch (cause) {
           setError(errorMessage(cause));
         }
@@ -162,148 +176,135 @@ export default function App() {
     });
   }
 
-  function requestDeleteNote(target?: LedgerNote) {
-    const note = target ?? selectedNote;
-    if (!note || dealerId === null) return;
+  function requestDeleteInvoice(target?: Invoice) {
+    const invoice = target ?? selectedInvoice;
+    if (!invoice || entityId === null) return;
     requestConfirm({
-      title: `Delete ${note.code}?`,
-      description: "This ledger note and all its transactions will be removed.",
+      title: `Delete ${invoice.code}?`,
+      description: "This invoice and all its lines will be removed.",
       onConfirm: async () => {
         try {
-          await deleteNoteMutation.mutateAsync();
-          void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(dealerId) } });
+          await deleteInvoiceMutation.mutateAsync();
+          void navigate({ to: "/entities/$entityId", params: { entityId: String(entityId) } });
         } catch (cause) {
           setError(errorMessage(cause));
         }
-      },
-    });
-  }
-
-  function clearBrowserData() {
-    requestConfirm({
-      title: "Clear browser preview data?",
-      description: "All dealers, ledger notes and transactions in this browser will be deleted.",
-      confirmLabel: "Clear data",
-      onConfirm: async () => {
-        for (const key of [
-          "ledger-notes:v4",
-          "ledger-notes:v3",
-          "ledger-notes:v2",
-          "ledger-notes:entries",
-        ]) {
-          localStorage.removeItem(key);
-        }
-        useUIStore.setState({ lastSelection: null });
-        queryClient.clear();
-        void navigate({ to: "/", replace: true });
       },
     });
   }
 
   const displayedError =
     error ??
-    [dealersQuery.error, summariesQuery.error, notesQuery.error, threadQuery.error]
-      .find((queryError) => queryError !== null)
-      ?.message ??
+    [
+      entitiesQuery.error,
+      summariesQuery.error,
+      invoicesQuery.error,
+      linesQuery.error,
+      categoriesQuery.error,
+      settingsQuery.error,
+    ].find((queryError) => queryError !== null)?.message ??
     null;
 
-  const dealersPane = (
-    <DealersPanel
-      dealers={dealers}
-      summaries={noteSummaries}
-      selectedId={dealerId}
-      currency={currency}
-      active={mobilePane === "dealers"}
-      // Detail is a separate pane: keep the list on desktop while it
-      // is open, but let the two swap on mobile (only the active one).
-      desktopActive={dealerId === null || isDetail}
+  const entitiesPane = (
+    <EntityList
+      entities={entities}
+      summaries={summaries}
+      selectedId={entityId}
+      dateFormat={dateFormat}
+      active={mobilePane === "entities"}
+      desktopActive={entityId === null || isDetail}
       onSelect={(id) =>
-        void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(id) } })
+        void navigate({ to: "/entities/$entityId", params: { entityId: String(id) } })
       }
-      onNewDealer={() => openDialog("newDealer")}
-      onEditDealer={(dealer) => openDialog("editDealer", dealer.id)}
-      onDeleteDealer={requestDeleteDealer}
-      onDetailDealer={(dealer) =>
+      onNewEntity={() => openDialog("newEntity")}
+      onEditEntity={(entity) => openDialog("editEntity", entity.id)}
+      onDeleteEntity={requestDeleteEntity}
+      onDetailEntity={(entity) =>
         void navigate({
-          to: "/dealers/$dealerId/detail",
-          params: { dealerId: String(dealer.id) },
+          to: "/entities/$entityId/detail",
+          params: { entityId: String(entity.id) },
         })
       }
     />
   );
 
-  const notesPane = (
-    <LedgerNotesPanel
-      dealer={selectedDealer}
-      notes={notes}
-      summaries={dealerSummaries}
-      total={notesTotal}
-      selectedId={selectedNoteId}
-      currency={currency}
-      active={mobilePane === "notes"}
-      desktopActive={!isDetail && dealerId !== null}
+  const invoicesPane = (
+    <InvoiceList
+      entity={selectedEntity}
+      invoices={invoices}
+      summaries={summaries}
+      total={entityTotal}
+      selectedId={selectedInvoiceId}
+      dateFormat={dateFormat}
+      active={mobilePane === "invoices"}
+      desktopActive={!isDetail && entityId !== null}
       onBack={() => void navigate({ to: "/" })}
       onSelect={(id) =>
         void navigate({
-          to: "/dealers/$dealerId/notes/$noteId",
-          params: { dealerId: String(dealerId), noteId: String(id) },
+          to: "/entities/$entityId/invoices/$invoiceId",
+          params: { entityId: String(entityId), invoiceId: String(id) },
         })
       }
-      onNewNote={() => openDialog("newNote", dealerId)}
-      onEditNote={(note) => openDialog("editNote", note.id)}
-      onDeleteNote={requestDeleteNote}
-      onDetailDealer={(dealer) =>
+      onNewInvoice={() => openDialog("newInvoice")}
+      onEditInvoice={(invoice) => openDialog("editInvoice", invoice.id)}
+      onDeleteInvoice={requestDeleteInvoice}
+      onDetailEntity={(entity) =>
         void navigate({
-          to: "/dealers/$dealerId/detail",
-          params: { dealerId: String(dealer.id) },
+          to: "/entities/$entityId/detail",
+          params: { entityId: String(entity.id) },
         })
       }
-      onEditDealer={(dealer) => openDialog("editDealer", dealer.id)}
-      onDeleteDealer={() => requestDeleteDealer()}
+      onEditEntity={(entity) => openDialog("editEntity", entity.id)}
+      onDeleteEntity={() => requestDeleteEntity()}
     />
   );
 
-  const threadPane = (
-    <LedgerThread
-      dealer={selectedDealer}
-      note={selectedNote}
-      pages={threadQuery.data?.pages ?? []}
-      totals={threadTotals}
-      currency={currency}
-      active={mobilePane === "thread"}
-      isLoading={threadQuery.isLoading}
-      isFetchingNextPage={threadQuery.isFetchingNextPage}
-      hasNextPage={threadQuery.hasNextPage}
-      onLoadOlder={() => void threadQuery.fetchNextPage()}
+  const invoicePane = isStandalone ? null : (
+    <InvoiceDetail
+      entity={selectedEntity}
+      invoice={selectedInvoice}
+      pages={linesQuery.data?.pages ?? []}
+      total={invoiceTotal}
+      categories={categoriesQuery.data ?? []}
+      dateFormat={dateFormat}
+      active={mobilePane === "invoice"}
+      isLoading={linesQuery.isLoading}
+      isFetchingNextPage={linesQuery.isFetchingNextPage}
+      hasNextPage={linesQuery.hasNextPage}
+      onLoadOlder={() => void linesQuery.fetchNextPage()}
       onBack={() =>
-        void navigate({ to: "/dealers/$dealerId", params: { dealerId: String(dealerId) } })
+        void navigate({ to: "/entities/$entityId", params: { entityId: String(entityId) } })
       }
-      onDeleteNote={() => requestDeleteNote()}
-      onAddEntry={async (kind: EntryKind, amount: number, description: string) => {
-        if (selectedNoteId === null) return;
-        await addEntryMutation.mutateAsync({ kind, amountCents: amount, description });
+      onDeleteInvoice={() => requestDeleteInvoice()}
+      onAddLine={async (input) => {
+        if (selectedInvoiceId === null) return;
+        await addLineMutation.mutateAsync(input);
       }}
-      onRemoveEntry={async (id: number) => {
-        await removeEntryMutation.mutateAsync(id);
+      onRemoveLine={async (id) => {
+        await removeLineMutation.mutateAsync(id);
       }}
     />
   );
 
   const detailPane = isDetail ? (
-    <DealerDetailPanel
-      dealer={selectedDealer}
-      total={notesTotal}
-      currency={currency}
+    <EntityDetail
+      entity={selectedEntity}
+      total={entityTotal}
+      dateFormat={dateFormat}
       active
       desktopActive
       onClose={() =>
-        void navigate({
-          to: "/dealers/$dealerId",
-          params: { dealerId: String(dealerId) },
-        })
+        void navigate({ to: "/entities/$entityId", params: { entityId: String(entityId) } })
       }
-      onDeleteDealer={requestDeleteDealer}
+      onEditEntity={(entity) => openDialog("editEntity", entity.id)}
+      onDeleteEntity={requestDeleteEntity}
     />
+  ) : null;
+
+  const standalonePane = isReports ? (
+    <ReportsPage />
+  ) : isSettings ? (
+    <SettingsPage />
   ) : null;
 
   return (
@@ -319,34 +320,40 @@ export default function App() {
           }}
         >
           <AppSidebar
-            onDealers={() => void navigate({ to: "/" })}
-            onNewDealer={() => openDialog("newDealer")}
-            onNewNote={() => openDialog("newNote", dealerId)}
-            onSettings={() => openDialog("settings")}
+            onEntities={() => void navigate({ to: "/" })}
+            onNewEntity={() => openDialog("newEntity")}
+            onReports={() => void navigate({ to: "/reports" })}
+            onSettings={() => void navigate({ to: "/settings" })}
           />
 
           <SidebarInset className="min-w-0">
             <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
               {isMobile ? (
                 <PaneTransition
-                  paneKey={key}
+                  paneKey={mobilePane}
                   direction={direction}
-                  canGoBack={key !== "dealers"}
+                  canGoBack={mobilePane !== "entities"}
                   onBack={() => void router.history.back()}
                 >
-                  {key === "dealers"
-                    ? dealersPane
-                    : key === "notes"
-                      ? notesPane
-                      : key === "thread"
-                        ? threadPane
-                        : detailPane}
+                  {mobilePane === "entities" ? (
+                    entitiesPane
+                  ) : mobilePane === "invoices" ? (
+                    invoicesPane
+                  ) : mobilePane === "invoice" ? (
+                    invoicePane
+                  ) : mobilePane === "detail" ? (
+                    detailPane
+                  ) : (
+                    <Suspense fallback={<LoadingPane />}>{standalonePane}</Suspense>
+                  )}
                 </PaneTransition>
+              ) : isStandalone ? (
+                <Suspense fallback={<LoadingPane />}>{standalonePane}</Suspense>
               ) : (
                 <>
-                  {dealersPane}
-                  {notesPane}
-                  {threadPane}
+                  {entitiesPane}
+                  {invoicesPane}
+                  {invoicePane}
                   {detailPane}
                 </>
               )}
@@ -355,15 +362,14 @@ export default function App() {
             {displayedError && (
               <Alert
                 variant="destructive"
-                className="fixed bottom-20 left-1/2 z-50 w-auto -translate-x-1/2 shadow-lg md:bottom-6"
+                className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit shadow-lg md:bottom-6"
               >
                 <AlertDescription>{displayedError}</AlertDescription>
               </Alert>
             )}
 
-            <DealerDialog />
-            <NoteDialog dealerId={dealerId} />
-            <SettingsDialog onClearData={clearBrowserData} />
+            <EntityDialog />
+            <InvoiceDialog entityId={entityId} />
             <ConfirmDialog />
           </SidebarInset>
         </div>

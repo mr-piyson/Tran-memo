@@ -13,33 +13,33 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  useCreateLedgerNote,
-  useDealers,
-  useLedgerNotes,
-  useRenameLedgerNote,
-} from "@/hooks/use-ledger";
-import { threadRoute } from "@/lib/router";
+  useCreateInvoice,
+  useInvoices,
+  useRenameInvoice,
+} from "@/hooks/use-invoices";
+import { useEntities } from "@/hooks/use-entities";
+import { invoiceRoute } from "@/app/router";
 import { useUIStore } from "@/store/ui";
 
-export default function NoteDialog({ dealerId }: { dealerId: number | null }) {
+export default function InvoiceDialog({ entityId }: { entityId: number | null }) {
   const dialog = useUIStore((state) => state.dialog);
   const targetId = useUIStore((state) => state.dialogTargetId);
   const closeDialog = useUIStore((state) => state.closeDialog);
-  const { data: notes } = useLedgerNotes(dealerId);
-  const { data: dealers } = useDealers();
+  const { data: invoices } = useInvoices(entityId);
+  const { data: entities } = useEntities();
 
-  const open = (dialog === "newNote" || dialog === "editNote") && dealerId !== null;
-  const target = notes?.find((note) => note.id === targetId) ?? null;
-  const dealerName = dealers?.find((dealer) => dealer.id === dealerId)?.name ?? "this dealer";
+  const open = (dialog === "newInvoice" || dialog === "editInvoice") && entityId !== null;
+  const target = invoices?.find((invoice) => invoice.id === targetId) ?? null;
+  const entityName = entities?.find((entity) => entity.id === entityId)?.name ?? "this entity";
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
-      {open && dealerId !== null && (!targetId || target) && (
-        <NoteForm
+      {open && entityId !== null && (!targetId || target) && (
+        <InvoiceForm
           key={targetId ?? "new"}
-          dealerId={dealerId}
-          note={target}
-          dealerName={dealerName}
+          entityId={entityId}
+          invoice={target}
+          entityName={entityName}
           onDone={closeDialog}
         />
       )}
@@ -47,35 +47,35 @@ export default function NoteDialog({ dealerId }: { dealerId: number | null }) {
   );
 }
 
-function NoteForm({
-  dealerId,
-  note,
-  dealerName,
+function InvoiceForm({
+  entityId,
+  invoice,
+  entityName,
   onDone,
 }: {
-  dealerId: number;
-  note: { id: number; code: string; label: string | null } | null;
-  dealerName: string;
+  entityId: number;
+  invoice: { id: number; code: string; label: string | null } | null;
+  entityName: string;
   onDone: () => void;
 }) {
-  const [label, setLabel] = useState(note?.label ?? "");
-  const createNote = useCreateLedgerNote(dealerId);
-  const renameNote = useRenameLedgerNote(dealerId);
+  const [label, setLabel] = useState(invoice?.label ?? "");
+  const createInvoice = useCreateInvoice(entityId);
+  const renameInvoice = useRenameInvoice();
   const setError = useUIStore((state) => state.setError);
   const navigate = useNavigate();
-  const saving = createNote.isPending || renameNote.isPending;
+  const saving = createInvoice.isPending || renameInvoice.isPending;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     try {
-      if (note) {
-        await renameNote.mutateAsync({ id: note.id, label: label.trim() });
+      if (invoice) {
+        await renameInvoice.mutateAsync({ id: invoice.id, label: label.trim() });
       } else {
-        const created = await createNote.mutateAsync(label.trim() || null);
+        const created = await createInvoice.mutateAsync(label.trim() || null);
         void navigate({
-          to: threadRoute.to,
-          params: { dealerId: String(dealerId), noteId: String(created.id) },
+          to: invoiceRoute.to,
+          params: { entityId: String(entityId), invoiceId: String(created.id) },
         });
       }
       onDone();
@@ -87,19 +87,21 @@ function NoteForm({
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>{note ? "Edit ledger note" : "New ledger note"}</DialogTitle>
+        <DialogTitle>{invoice ? "Edit invoice" : "New invoice"}</DialogTitle>
         <DialogDescription>
-          {note
-            ? `Update the label for ${note.code}.`
-            : `Adds the next global code (for example IN-00002) to ${dealerName}.`}
+          {invoice
+            ? `Update the label for ${invoice.code}.`
+            : `Adds the next global code (for example IN-00002) to ${entityName}.`}
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={note ? "edit-note-label" : "note-label"}>Label (optional)</FieldLabel>
+            <FieldLabel htmlFor={invoice ? "edit-invoice-label" : "invoice-label"}>
+              Label (optional)
+            </FieldLabel>
             <Input
-              id={note ? "edit-note-label" : "note-label"}
+              id={invoice ? "edit-invoice-label" : "invoice-label"}
               type="text"
               maxLength={60}
               autoFocus
@@ -112,7 +114,7 @@ function NoteForm({
         <DialogFooter>
           <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
           <Button type="submit" disabled={saving}>
-            {note ? "Save changes" : "Create ledger note"}
+            {invoice ? "Save changes" : "Create invoice"}
           </Button>
         </DialogFooter>
       </form>

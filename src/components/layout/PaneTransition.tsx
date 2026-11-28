@@ -18,10 +18,13 @@ export default function PaneTransition({
   children: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
+  // Push/pop and swipe-back follow the reading direction set in Settings.
+  const sign = typeof document !== "undefined" && document.documentElement.dir === "rtl" ? -1 : 1;
+  const slide = (percent: number) => (reduceMotion ? 0 : `${percent * sign}%`);
 
   const variants: Variants = {
     initial: (dir: PaneDirection) => ({
-      x: reduceMotion ? 0 : dir > 0 ? "24%" : dir < 0 ? "-16%" : 0,
+      x: dir > 0 ? slide(24) : dir < 0 ? slide(-16) : 0,
       opacity: reduceMotion ? 1 : 0,
       zIndex: dir >= 0 ? 2 : 1,
     }),
@@ -31,7 +34,7 @@ export default function PaneTransition({
       zIndex: dir >= 0 ? 2 : 1,
     }),
     exit: (dir: PaneDirection) => ({
-      x: reduceMotion ? 0 : dir > 0 ? "-20%" : dir < 0 ? "100%" : 0,
+      x: dir > 0 ? slide(-20) : dir < 0 ? slide(100) : 0,
       opacity: reduceMotion ? 0 : 0.6,
       // Push: the new pane covers the old one. Pop: the old pane slides away
       // on top of the pane it reveals.
@@ -41,7 +44,12 @@ export default function PaneTransition({
   };
 
   function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
-    if (info.offset.x > MOTION.dismissOffset || (info.offset.x > 30 && info.velocity.x > MOTION.dismissVelocity)) {
+    const offset = info.offset.x * sign;
+    const velocity = info.velocity.x * sign;
+    if (
+      offset > MOTION.dismissOffset ||
+      (offset > 30 && velocity > MOTION.dismissVelocity)
+    ) {
       onBack();
     }
   }

@@ -1,10 +1,10 @@
-import Logo from "@/assets/Logo";
 import {
+  ChartNoAxesCombinedIcon,
   MessageCircleIcon,
   PlusIcon,
-  ReceiptTextIcon,
   SettingsIcon,
 } from "lucide-react";
+import Logo from "@/assets/Logo";
 import {
   Sidebar,
   SidebarContent,
@@ -21,16 +21,16 @@ import {
 } from "@/components/ui/sidebar";
 
 interface AppSidebarProps {
-  onDealers: () => void;
-  onNewDealer: () => void;
-  onNewNote: () => void;
+  onEntities: () => void;
+  onNewEntity: () => void;
+  onReports: () => void;
   onSettings: () => void;
 }
 
 export default function AppSidebar({
-  onDealers,
-  onNewDealer,
-  onNewNote,
+  onEntities,
+  onNewEntity,
+  onReports,
   onSettings,
 }: AppSidebarProps) {
   const { setOpenMobile } = useSidebar();
@@ -45,7 +45,7 @@ export default function AppSidebar({
     // padding. Re-apply it here (left/top/bottom are the relevant edges).
     <Sidebar
       collapsible="icon"
-      className="pt-[var(--safe-area-inset-top)] pb-[var(--safe-area-inset-bottom)] pl-[var(--safe-area-inset-left)]"
+      className="pt-[var(--safe-area-inset-top)] pb-[var(--safe-area-inset-bottom)] ps-[var(--safe-area-inset-left)]"
     >
       <SidebarHeader>
         <div className="flex items-center gap-2 px-1">
@@ -57,9 +57,9 @@ export default function AppSidebar({
             className="shrink-0"
           />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold">Ledger Notes</span>
+            <span className="truncate text-sm font-semibold">Ledger</span>
             <span className="truncate text-xs text-sidebar-foreground/70">
-              Money tracker
+              Invoice tracker
             </span>
           </div>
         </div>
@@ -71,21 +71,21 @@ export default function AppSidebar({
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Dealers" isActive onClick={() => run(onDealers)}>
+                <SidebarMenuButton tooltip="Entities" isActive onClick={() => run(onEntities)}>
                   <MessageCircleIcon />
-                  <span>Dealers</span>
+                  <span>Entities</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="New dealer" onClick={() => run(onNewDealer)}>
+                <SidebarMenuButton tooltip="New entity" onClick={() => run(onNewEntity)}>
                   <PlusIcon />
-                  <span>New dealer</span>
+                  <span>New entity</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="New ledger note" onClick={() => run(onNewNote)}>
-                  <ReceiptTextIcon />
-                  <span>New ledger note</span>
+                <SidebarMenuButton tooltip="Reports" onClick={() => run(onReports)}>
+                  <ChartNoAxesCombinedIcon />
+                  <span>Reports</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -102,7 +102,7 @@ export default function AppSidebar({
       <SidebarFooter>
         <div className="flex items-center gap-2 px-1">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-bold text-sidebar-accent-foreground">
-            LN
+            LG
           </div>
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">Local profile</span>

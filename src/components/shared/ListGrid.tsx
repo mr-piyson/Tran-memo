@@ -113,7 +113,7 @@ export default function ListGrid<T>({
           return (
             <div
               key={item.key}
-              className="absolute top-0 left-0 flex w-full items-center [&>*]:w-full hover:bg-overlay-hover"
+              className="absolute top-0 start-0 flex w-full items-center [&>*]:w-full hover:bg-overlay-hover"
               style={{ height: item.size, transform: `translateY(${item.start}px)` }}
             >
               {renderRowRef.current(row)}

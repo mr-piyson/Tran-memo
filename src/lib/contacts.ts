@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { isTauri } from "@/lib/entries";
+import { isTauri } from "@/lib/db/store";
 
-/** A contact the user can pick from to prefill a dealer's name and phone. */
+/** A contact the user can pick from to prefill an entity's name and phone. */
 export interface Contact {
   id: string;
   name: string;
@@ -22,7 +22,7 @@ interface NativeContact {
   email?: string;
 }
 
-const STORAGE_KEY = "ledger-notes:contacts-v1";
+const STORAGE_KEY = "ledger:contacts-v1";
 
 function phoneKey(phone: string): string {
   return phone.replace(/\D/g, "");

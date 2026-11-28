@@ -1,22 +1,16 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  getCurrency,
-  setCurrency as storeCurrency,
-  type Currency,
-} from "@/lib/entries";
 
 export type DialogName =
-  | "settings"
-  | "newDealer"
-  | "editDealer"
-  | "newNote"
-  | "editNote"
+  | "newEntity"
+  | "editEntity"
+  | "newInvoice"
+  | "editInvoice"
   | null;
 
 export interface Selection {
-  dealerId: number;
-  noteId: number | null;
+  entityId: number;
+  invoiceId: number | null;
 }
 
 export interface ConfirmRequest {
@@ -27,15 +21,12 @@ export interface ConfirmRequest {
 }
 
 interface UIState {
-  currency: Currency;
-  setCurrency: (currency: Currency) => void;
-
   dialog: DialogName;
   dialogTargetId: number | null;
   openDialog: (dialog: Exclude<DialogName, null>, targetId?: number | null) => void;
   closeDialog: () => void;
 
-  /** Nested contact picker shown on top of the dealer dialog. */
+  /** Nested contact picker shown on top of the entity dialog. */
   contactPickerOpen: boolean;
   openContactPicker: () => void;
   closeContactPicker: () => void;
@@ -55,12 +46,6 @@ interface UIState {
 export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
-      currency: getCurrency(),
-      setCurrency: (currency) => {
-        storeCurrency(currency);
-        set({ currency });
-      },
-
       dialog: null,
       dialogTargetId: null,
       openDialog: (dialog, targetId = null) => set({ dialog, dialogTargetId: targetId }),
@@ -82,7 +67,7 @@ export const useUIStore = create<UIState>()(
       rememberSelection: (lastSelection) => set({ lastSelection }),
     }),
     {
-      name: "ledger-notes:ui",
+      name: "ledger:ui",
       partialize: (state) => ({ lastSelection: state.lastSelection }),
     },
   ),

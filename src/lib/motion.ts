@@ -1,4 +1,10 @@
-export type PaneKey = "dealers" | "notes" | "thread" | "detail";
+export type PaneKey =
+  | "entities"
+  | "invoices"
+  | "invoice"
+  | "detail"
+  | "reports"
+  | "settings";
 export type PaneDirection = -1 | 0 | 1;
 
 export const MOTION = {
@@ -9,19 +15,22 @@ export const MOTION = {
 };
 
 export function paneKey(pathname: string): PaneKey {
+  if (pathname.startsWith("/reports")) return "reports";
+  if (pathname.startsWith("/settings")) return "settings";
   if (pathname.endsWith("/detail")) return "detail";
   const segments = pathname.split("/").filter(Boolean);
-  if (segments.length >= 4) return "thread";
-  if (segments.length >= 2) return "notes";
-  return "dealers";
+  if (segments.length >= 4) return "invoice";
+  if (segments.length >= 2) return "invoices";
+  return "entities";
 }
 
 function depth(key: PaneKey): number {
-  if (key === "dealers") return 0;
-  return key === "notes" ? 1 : 2;
+  if (key === "entities") return 0;
+  if (key === "invoices" || key === "reports" || key === "settings") return 1;
+  return 2;
 }
 
-/** Detail and thread are the same stack depth, so navigating between them fades. */
+/** Detail and invoice are the same stack depth, so navigating between them fades. */
 export function paneDirection(previous: PaneKey | null, current: PaneKey): PaneDirection {
   if (!previous) return 0;
   const delta = depth(current) - depth(previous);
