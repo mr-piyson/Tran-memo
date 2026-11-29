@@ -116,33 +116,62 @@ export function pullChanges(
   return request<PullResponse>(baseUrl, `/sync/pull?${query.toString()}`, token);
 }
 
+export type AccountRole = "user" | "admin";
+
 export interface AuthResponse {
   token: string;
   userId: string;
+  role: AccountRole;
+  active: boolean;
 }
 
 interface AuthResponseRaw {
   token: string;
   userId?: string;
-  user?: { id?: string };
+  user?: { id?: string; role?: string; active?: boolean };
 }
 
 function toAuthResponse(raw: AuthResponseRaw): AuthResponse {
   const userId = raw.userId ?? raw.user?.id;
   if (!userId) throw new SyncApiError(500, "INVALID_AUTH_RESPONSE", "Server did not return a user id.");
-  return { token: raw.token, userId };
+  return {
+    token: raw.token,
+    userId,
+    role: raw.user?.role === "admin" ? "admin" : "user",
+    active: raw.user?.active ?? true,
+  };
 }
 
-export async function register(
+export interface AuthStatus {
+  needsBootstrap: boolean;
+}
+
+/** Public, anonymous probe used to decide whether to open the setup panel. */
+export function getAuthStatus(baseUrl: string): Promise<AuthStatus> {
+  return request<AuthStatus>(baseUrl, "/auth/status", null);
+}
+
+export function bootstrapAdmin(
   baseUrl: string,
   email: string,
   password: string,
 ): Promise<AuthResponse> {
-  const raw = await request<AuthResponseRaw>(baseUrl, "/auth/register", null, {
+  return request<AuthResponseRaw>(baseUrl, "/auth/bootstrap", null, {
     method: "POST",
     body: JSON.stringify({ email, password }),
-  });
-  return toAuthResponse(raw);
+  }).then(toAuthResponse);
+}
+
+export interface Me {
+  id: string;
+  email: string;
+  role: AccountRole;
+  active: boolean;
+  createdAt: string;
+}
+
+export function getMe(baseUrl: string, token: string): Promise<Me> {
+  return request<Me>(baseUrl, "/auth/me", token);
 }
 
 export async function login(baseUrl: string, email: string, password: string): Promise<AuthResponse> {
@@ -155,6 +184,76 @@ export async function login(baseUrl: string, email: string, password: string): P
 
 export async function logout(baseUrl: string, token: string): Promise<void> {
   await request<{ ok: boolean }>(baseUrl, "/auth/logout", token, { method: "POST" });
+}
+
+export interface Account {
+  id: string;
+  email: string;
+  role: AccountRole;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AccountList {
+  accounts: Account[];
+  total: number;
+}
+
+export function listAccounts(
+  baseUrl: string,
+  token: string,
+  limit = 50,
+  offset = 0,
+): Promise<AccountList> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  return request<AccountList>(baseUrl, `/admin/accounts?${query.toString()}`, token);
+}
+
+export function getAccount(baseUrl: string, token: string, id: string): Promise<Account> {
+  return request<Account>(baseUrl, `/admin/accounts/${encodeURIComponent(id)}`, token);
+}
+
+export interface NewAccount {
+  email: string;
+  password: string;
+  role?: AccountRole;
+}
+
+export function createAccount(
+  baseUrl: string,
+  token: string,
+  input: NewAccount,
+): Promise<Account> {
+  return request<Account>(baseUrl, "/admin/accounts", token, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export interface AccountPatch {
+  email?: string;
+  password?: string;
+  role?: AccountRole;
+  active?: boolean;
+}
+
+export function updateAccount(
+  baseUrl: string,
+  token: string,
+  id: string,
+  patch: AccountPatch,
+): Promise<Account> {
+  return request<Account>(baseUrl, `/admin/accounts/${encodeURIComponent(id)}`, token, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export function disableAccount(baseUrl: string, token: string, id: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(baseUrl, `/admin/accounts/${encodeURIComponent(id)}`, token, {
+    method: "DELETE",
+  });
 }
 
 export function toSyncChange(row: AuthoritativeRow): SyncChange {

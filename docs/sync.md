@@ -41,4 +41,4 @@ The PostgreSQL/Elysia server lives in `server/`. See `server/README.md` for setu
 
 ## UI
 
-Settings → Data has server URL, sign in/sign up, **Sync now** and the unread remote-updates feed. The sidebar's **Trash** panel lists tombstones in a virtualized list with type/search filters and restores whole deletion groups. The browser preview intentionally has no sync support.
+Settings → Data has server URL, sign in, **Sync now** and the unread remote-updates feed. On first contact with a fresh server the app opens the one-time **Create admin** screen; once an admin exists that screen is unavailable and public sign-up is closed. Admins get an **Accounts** sidebar panel to create, edit, and disable accounts (a disable keeps all synced data). The sidebar's **Trash** panel lists tombstones in a virtualized list with type/search filters and restores whole deletion groups. The browser preview intentionally has no sync support.

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useAuthStatus } from "@/hooks/use-auth-status";
+import { useInvalidate } from "@/hooks/use-invalidate";
 import { getStore, isSyncStore, isTauri, type SyncEvent, type SyncState, type SyncStore } from "@/lib/db/store";
-import { login, logout, register } from "@/lib/sync/api";
+import { login, logout } from "@/lib/sync/api";
 import { deleteSyncToken, getSyncToken, setSyncToken } from "@/lib/sync/credentials";
 import { syncNow } from "@/lib/sync/worker";
 
@@ -13,10 +16,12 @@ export function SyncSettings() {
   const [serverUrl, setServerUrl] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [createAccount, setCreateAccount] = useState(false);
   const [events, setEvents] = useState<SyncEvent[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const navigate = useNavigate();
+  const invalidate = useInvalidate();
+  const authStatus = useAuthStatus();
 
   const reload = useCallback(async () => {
     const current = await getStore();
@@ -85,26 +90,33 @@ export function SyncSettings() {
             onClick={() =>
               void run(async () => {
                 await store?.updateSyncState({ serverUrl });
-                const result = createAccount
-                  ? await register(serverUrl, email, password)
-                  : await login(serverUrl, email, password);
+                const result = await login(serverUrl, email, password);
                 await setSyncToken(result.token);
                 await store?.updateSyncState({ userId: result.userId, serverUrl });
+                await invalidate();
                 setPassword("");
-                setMessage(createAccount ? "Account created and signed in." : "Signed in.");
+                setMessage("Signed in.");
               })
             }
           >
-            {createAccount ? "Create account" : "Sign in"}
+            Sign in
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => setCreateAccount((value) => !value)}
-          >
-            {createAccount ? "Switch to sign in" : "Switch to sign up"}
-          </Button>
+          {(!authStatus.data?.serverUrl || authStatus.data?.needsBootstrap) && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || !serverUrl}
+              onClick={() =>
+                void run(async () => {
+                  await store?.updateSyncState({ serverUrl });
+                  await invalidate();
+                  void navigate({ to: "/setup/admin" });
+                })
+              }
+            >
+              Create admin
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"

@@ -17,10 +17,15 @@ cp .env.example .env
 bun install
 psql "$DATABASE_URL" -f migrations/001_init.sql
 psql "$DATABASE_URL" -f migrations/002_sessions_never_expire.sql
+psql "$DATABASE_URL" -f migrations/003_admin_accounts.sql
 bun run dev
 ```
 
-Run both migrations once against your existing PostgreSQL database.
+Run all three migrations once against your existing PostgreSQL database. On first
+launch the client calls `GET /auth/status`; when `needsBootstrap` is `true` it
+opens the Create admin screen, which posts to `POST /auth/bootstrap`. After the
+first admin exists that endpoint always returns `409 ADMIN_EXISTS` and public
+registration is closed.
 
 ## Scripts
 
@@ -32,15 +37,40 @@ Run both migrations once against your existing PostgreSQL database.
 
 Passwords are hashed with argon2id (`@node-rs/argon2`). Login tokens are opaque
 random strings; only their SHA-256 hash is stored in `sessions`. The raw token is
-returned once from register/login and must be sent as `Authorization: Bearer <token>`.
-Sessions do not expire; `/auth/logout` deletes the current session.
+returned once from bootstrap/register/login and must be sent as
+`Authorization: Bearer <token>`. Sessions do not expire; `/auth/logout` deletes
+the current session. Disabled accounts cannot authenticate or sync.
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | no | `{ email, password }` → `{ token, user }` |
+| GET | `/auth/status` | no | → `{ needsBootstrap }` (no account details leaked) |
+| POST | `/auth/bootstrap` | no | one-time `{ email, password }` → `{ token, user }`; then `409 ADMIN_EXISTS` |
+| POST | `/auth/register` | no | open only until an admin exists; then `403 REGISTRATION_CLOSED` |
 | POST | `/auth/login` | no | `{ email, password }` → `{ token, user }` |
-| GET | `/auth/me` | yes | → `{ id, email, createdAt }` |
+| GET | `/auth/me` | yes | → `{ id, email, role, active, createdAt }` |
 | POST | `/auth/logout` | yes | deletes the current session |
+
+## Admin accounts
+
+Only active admins may call these routes. Deleting an account only sets
+`active = false`; sync rows and tombstones are never removed. Changing a
+password, role or status revokes all of that account's sessions. An admin cannot
+disable or demote themselves or the last active admin; such requests return
+`409 LAST_ADMIN_OR_SELF`. Admin routes never expose another account's sync data.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/admin/accounts?limit=50&offset=0` | → `{ accounts, total }`, limit capped at 200 |
+| GET | `/admin/accounts/:id` | → account view |
+| POST | `/admin/accounts` | `{ email, password, role? }` → account view |
+| PATCH | `/admin/accounts/:id` | `{ email?, password?, role?, active? }` → account view |
+| DELETE | `/admin/accounts/:id` | soft-disable → `{ ok: true }` |
+
+Manual check with a fresh database: `GET /auth/status` → `needsBootstrap: true`;
+`POST /auth/bootstrap` succeeds once, then returns `409 ADMIN_EXISTS`;
+`POST /auth/register` now returns `403 REGISTRATION_CLOSED`. With the bootstrap
+token, create a user, verify that user cannot call `/admin/accounts`, disable the
+user, and confirm the old token is rejected by `/sync/pull`.
 
 ## Sync protocol
 

@@ -12,6 +12,10 @@ describe("paneKey", () => {
     expect(paneKey("/entities/1/edit")).toBe("entityForm");
     expect(paneKey("/reports")).toBe("reports");
     expect(paneKey("/trash")).toBe("trash");
+    expect(paneKey("/setup/admin")).toBe("setupAdmin");
+    expect(paneKey("/admin/accounts")).toBe("accounts");
+    expect(paneKey("/admin/accounts/new")).toBe("accountForm");
+    expect(paneKey("/admin/accounts/7/edit")).toBe("accountForm");
     expect(paneKey("/settings")).toBe("settings");
     expect(paneKey("/settings/general")).toBe("settingsSection");
   });

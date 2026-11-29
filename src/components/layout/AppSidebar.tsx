@@ -3,6 +3,7 @@ import {
   MessageCircleIcon,
   PlusIcon,
   SettingsIcon,
+  ShieldIcon,
   Trash2Icon,
 } from "lucide-react";
 import Logo from "@/assets/Logo";
@@ -23,19 +24,23 @@ import {
 
 interface AppSidebarProps {
   layoutDirection: "ltr" | "rtl";
+  showAccounts: boolean;
   onEntities: () => void;
   onNewEntity: () => void;
   onReports: () => void;
   onTrash: () => void;
+  onAccounts: () => void;
   onSettings: () => void;
 }
 
 export default function AppSidebar({
   layoutDirection,
+  showAccounts,
   onEntities,
   onNewEntity,
   onReports,
   onTrash,
+  onAccounts,
   onSettings,
 }: AppSidebarProps) {
   const { setOpenMobile } = useSidebar();
@@ -101,6 +106,14 @@ export default function AppSidebar({
                   <span>Trash</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              {showAccounts && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Accounts" onClick={() => run(onAccounts)}>
+                    <ShieldIcon />
+                    <span>Accounts</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
               <SidebarMenuItem>
                 <SidebarMenuButton tooltip="Settings" onClick={() => run(onSettings)}>
                   <SettingsIcon />

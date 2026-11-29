@@ -22,6 +22,7 @@ import {
   useUpdateInvoiceLine,
 } from "@/hooks/use-invoices";
 import { useDeleteEntity, useEntities } from "@/hooks/use-entities";
+import { useAuthStatus } from "@/hooks/use-auth-status";
 import { useCategories } from "@/hooks/use-categories";
 import { useSettings } from "@/hooks/use-settings";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -30,6 +31,9 @@ import { paneDirection, paneKey, type PaneKey } from "@/lib/motion";
 import { useUIStore } from "@/store/ui";
 
 // Charts are heavy; keep them out of the main bundle until a report is opened.
+const AdminSetupPanel = lazy(() => import("@/features/admin/AdminSetupPanel"));
+const AccountsPanel = lazy(() => import("@/features/admin/AccountsPanel"));
+const AccountFormPanel = lazy(() => import("@/features/admin/AccountFormPanel"));
 const ReportsPage = lazy(() => import("@/features/report/ReportsPage"));
 const TrashPage = lazy(() => import("@/features/trash/TrashPage"));
 const SettingsPage = lazy(() => import("@/features/setting/SettingsPage"));
@@ -81,8 +85,14 @@ export default function App() {
   const isReports = pathname === "/reports";
   const isTrash = pathname === "/trash";
   const isSettings = pathname.startsWith("/settings");
-  const isEntityForm = pathname === "/entities/new" || pathname.endsWith("/edit");
-  const isStandalone = isReports || isTrash || isSettings || isEntityForm;
+  const isEntityForm =
+    pathname.startsWith("/entities/") &&
+    (pathname === "/entities/new" || pathname.endsWith("/edit"));
+  const isSetupAdmin = pathname === "/setup/admin";
+  const isAccounts = pathname.startsWith("/admin/accounts");
+  const isAccountForm = isAccounts && (pathname.endsWith("/new") || pathname.endsWith("/edit"));
+  const isStandalone =
+    isReports || isTrash || isSettings || isEntityForm || isSetupAdmin || isAccounts;
 
   const error = useUIStore((state) => state.error);
   const setError = useUIStore((state) => state.setError);
@@ -94,6 +104,7 @@ export default function App() {
   const invoicesQuery = useInvoices(entityId);
   const categoriesQuery = useCategories();
   const settingsQuery = useSettings();
+  const authStatus = useAuthStatus();
 
   // An invoice is selected only when the route names one; never fall back to
   // the first invoice so an unselected state stays visible and intentional.
@@ -119,6 +130,20 @@ export default function App() {
 
   const mobilePane = paneKey(pathname);
   useAndroidBack(pathname);
+
+  // A fresh server sends the client to the one-time admin setup; once an admin
+  // exists that route redirects away so it can never be revisited.
+  useEffect(() => {
+    const status = authStatus.data;
+    if (!status) return;
+    if (status.needsBootstrap && pathname !== "/setup/admin") {
+      void navigate({ to: "/setup/admin" });
+    } else if (status.serverUrl && !status.needsBootstrap && pathname === "/setup/admin") {
+      void navigate({ to: "/" });
+    } else if (isAccounts && status.serverUrl && !status.isAdmin) {
+      void navigate({ to: "/" });
+    }
+  }, [authStatus.data, pathname, isAccounts, navigate]);
 
   // One place applies the persisted direction to the document root; all panes
   // then inherit it and use logical spacing utilities.
@@ -309,6 +334,12 @@ export default function App() {
     <ReportsPage />
   ) : isTrash ? (
     <TrashPage />
+  ) : isSetupAdmin ? (
+    <AdminSetupPanel />
+  ) : isAccountForm ? (
+    <AccountFormPanel />
+  ) : isAccounts ? (
+    <AccountsPanel />
   ) : isEntityForm ? (
     <EntityPanel entity={selectedEntity} entityId={entityId} />
   ) : isSettings ? (
@@ -329,10 +360,12 @@ export default function App() {
         >
           <AppSidebar
             layoutDirection={layoutDirection}
+            showAccounts={authStatus.data?.isAdmin ?? false}
             onEntities={() => void navigate({ to: "/" })}
             onNewEntity={() => void navigate({ to: "/entities/new" })}
             onReports={() => void navigate({ to: "/reports" })}
             onTrash={() => void navigate({ to: "/trash" })}
+            onAccounts={() => void navigate({ to: "/admin/accounts" })}
             onSettings={() => void navigate({ to: "/settings" })}
           />
 

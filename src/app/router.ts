@@ -42,6 +42,26 @@ export const editEntityRoute = createRoute({
   path: "/entities/$entityId/edit",
 });
 
+export const setupAdminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/setup/admin",
+});
+
+export const accountsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/admin/accounts",
+});
+
+export const newAccountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/admin/accounts/new",
+});
+
+export const editAccountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/admin/accounts/$accountId/edit",
+});
+
 export const reportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reports",
@@ -69,6 +89,10 @@ const routeTree = rootRoute.addChildren([
   entityDetailRoute,
   newEntityRoute,
   editEntityRoute,
+  setupAdminRoute,
+  accountsRoute,
+  newAccountRoute,
+  editAccountRoute,
   reportsRoute,
   trashRoute,
   settingsRoute,

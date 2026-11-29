@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -n app,server -c cyan,magenta \"bun run dev:app\" \"bun run dev:server\"",
-    "dev:app": "vite",
+    "dev:app": "vite --host",
     "dev:server": "cd server && bun run dev",
     "build": "vite build",
     "preview": "vite preview",

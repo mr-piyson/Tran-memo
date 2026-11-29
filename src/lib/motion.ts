@@ -4,6 +4,9 @@ export type PaneKey =
   | "invoice"
   | "detail"
   | "entityForm"
+  | "setupAdmin"
+  | "accounts"
+  | "accountForm"
   | "reports"
   | "trash"
   | "settings"
@@ -18,7 +21,16 @@ export const MOTION = {
 };
 
 export function paneKey(pathname: string): PaneKey {
-  if (pathname === "/entities/new" || pathname.endsWith("/edit")) return "entityForm";
+  if (pathname.startsWith("/setup/admin")) return "setupAdmin";
+  if (pathname.startsWith("/admin/accounts")) {
+    return pathname === "/admin/accounts" ? "accounts" : "accountForm";
+  }
+  if (
+    pathname.startsWith("/entities/") &&
+    (pathname === "/entities/new" || pathname.endsWith("/edit"))
+  ) {
+    return "entityForm";
+  }
   if (pathname.startsWith("/reports")) return "reports";
   if (pathname.startsWith("/trash")) return "trash";
   if (pathname.startsWith("/settings/")) return "settingsSection";
@@ -32,7 +44,16 @@ export function paneKey(pathname: string): PaneKey {
 
 function depth(key: PaneKey): number {
   if (key === "entities") return 0;
-  if (key === "invoices" || key === "reports" || key === "trash" || key === "settings") return 1;
+  if (
+    key === "invoices" ||
+    key === "reports" ||
+    key === "trash" ||
+    key === "settings" ||
+    key === "accounts" ||
+    key === "setupAdmin"
+  ) {
+    return 1;
+  }
   if (key === "settingsSection") return 2;
   return 2;
 }
