@@ -103,6 +103,9 @@ Protected sync routes (`/sync/push`, `/sync/pull`, `/sync/ws`) require:
 | `x-sync-api-version` | `1` |
 | `x-client-schema-version` | `8` |
 
+CORS is enabled for the Tauri WebView origins (`tauri://localhost` and
+`http://tauri.localhost`) and preflight `OPTIONS` requests are answered globally.
+
 A protocol or API-version mismatch returns HTTP 426 with
 `{ "code": "API_VERSION_MISMATCH", "expected": ..., "received": ... }`.
 Missing headers return HTTP 400. The client schema version is required but is
