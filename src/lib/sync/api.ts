@@ -20,6 +20,9 @@ export class SyncApiError extends Error {
   }
 }
 
+/** A dead IP otherwise leaves fetch pending forever and the UI stuck loading. */
+export const SYNC_REQUEST_TIMEOUT_MS = 10_000;
+
 async function request<T>(
   baseUrl: string,
   path: string,
@@ -33,11 +36,29 @@ async function request<T>(
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, SYNC_REQUEST_TIMEOUT_MS);
+  if (init.signal) {
+    init.signal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+
   let response: Response;
   try {
-    response = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, { ...init, headers });
+    response = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
   } catch {
-    throw new SyncApiError(0, "NETWORK_ERROR", "Could not reach the sync server.");
+    throw timedOut
+      ? new SyncApiError(0, "TIMEOUT", "Sync server did not respond in time. Check the URL.")
+      : new SyncApiError(0, "NETWORK_ERROR", "Could not reach the sync server.");
+  } finally {
+    clearTimeout(timeout);
   }
 
   const body: unknown = await response.json().catch(() => ({}));
