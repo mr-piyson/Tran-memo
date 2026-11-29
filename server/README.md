@@ -50,6 +50,15 @@ the current session. Disabled accounts cannot authenticate or sync.
 | GET | `/auth/me` | yes | → `{ id, email, role, active, createdAt }` |
 | POST | `/auth/logout` | yes | deletes the current session |
 
+## Browser admin console
+
+Open `http://<server>:3000/admin` (the API root redirects there). The page is
+served by this server, calls the same-origin auth/admin endpoints, and needs no
+build step or external assets. It shows the one-time Create admin form while
+`/auth/status` reports `needsBootstrap`, then an admin sign-in and account
+manager. The session token is kept in that browser's `localStorage`; signing out
+clears it.
+
 ## Admin accounts
 
 Only active admins may call these routes. Deleting an account only sets

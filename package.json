@@ -19,7 +19,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sg:check": "ast-grep scan",
-    "find:cn": "ast-grep -p 'cn($$$ARGS)' src",
     "rename": "node scripts/rename-app.mjs",
     "tauri": "tauri",
     "release:macos": "bash scripts/release.sh macos",

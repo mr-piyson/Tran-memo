@@ -33,7 +33,7 @@ X-Client-Schema-Version: 8
 
 ## Server and auth
 
-The PostgreSQL/Elysia server lives in `server/`. See `server/README.md` for setup. Accounts are per-user; every row and change is scoped by `user_id` from the authenticated session. Session tokens are stored in the OS keychain (Android uses a private app-data file as a fallback).
+The PostgreSQL/Elysia server lives in `server/`. See `server/README.md` for setup. Accounts are per-user; every row and change is scoped by `user_id` from the authenticated session. Session tokens are stored in the OS keychain (Android uses a private app-data file as a fallback). The API also serves a standalone browser console at `http://<server>:3000/admin` for creating the first admin and managing accounts without the desktop app.
 
 ## WebSocket
 
