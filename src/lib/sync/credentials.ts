@@ -14,6 +14,11 @@ export async function getSyncToken(): Promise<string | null> {
 export async function setSyncToken(token: string): Promise<void> {
   requireTauri();
   await invoke("sync_set_token", { token });
+  // A keyring without a native backend can accept the write and still lose the
+  // value, so fail loudly here instead of claiming a session that sync cannot use.
+  if ((await getSyncToken()) !== token) {
+    throw new Error("The session token could not be saved securely on this device.");
+  }
 }
 
 export async function deleteSyncToken(): Promise<void> {
