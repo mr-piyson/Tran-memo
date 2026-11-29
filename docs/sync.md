@@ -35,6 +35,8 @@ X-Client-Schema-Version: 8
 
 The PostgreSQL/Elysia server lives in `server/`. See `server/README.md` for setup. Accounts are per-user; every row and change is scoped by `user_id` from the authenticated session. Session tokens are stored in the OS keychain (Android uses a private app-data file as a fallback). The API also serves a standalone browser console at `http://<server>:3000/admin` for creating the first admin and managing accounts without the desktop app.
 
+`fetch` in the Tauri WebView needs no `@tauri-apps/plugin-http` capability. Android already declares `INTERNET`; `src-tauri/gen/android/app/build.gradle.kts` also enables cleartext traffic in release builds so a plain-HTTP LAN sync server works. macOS and iOS use `src-tauri/Info.plist` / `src-tauri/Info.ios.plist` to allow local (and plain-HTTP) connections. Desktop Windows/Linux need no app configuration, though the OS firewall may prompt. Prefer HTTPS for servers outside your LAN.
+
 ## WebSocket
 
 `/sync/ws` is initialized with authenticated per-user channels and a publish bus for future notifications. Sync data is not sent over WebSocket in Phase 1; the worker later uses it only as a wake-up signal for a normal HTTP pull.

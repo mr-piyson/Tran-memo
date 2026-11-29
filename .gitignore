@@ -6,6 +6,16 @@ dist
 src-tauri/target
 src-tauri/gen
 
+# Keep the Android cleartext-traffic override with the project. Tauri generates
+# this project once; regenerating it from scratch restores the default value.
+!src-tauri/gen/
+src-tauri/gen/*
+!src-tauri/gen/android/
+src-tauri/gen/android/*
+!src-tauri/gen/android/app/
+src-tauri/gen/android/app/*
+!src-tauri/gen/android/app/build.gradle.kts
+
 # Generated Tauri Android plugin output
 src-tauri/plugins/*/android/.tauri/
 src-tauri/plugins/*/android/build/
